@@ -6187,5 +6187,18 @@
 "<b>Schmiede.</b> Aus {0} Eisenerz und {1} Brett wird {2} Eisenzeug oder eine {3} Kuhglocke (rund {4} Taler).": "<b>Smithy.</b> {0} iron ore and {1} plank become {2} ironware or a {3} cowbell (about {4} thalers).",
 "<b>Silber und Gold.</b> Mit Silbergang und Goldader kommen {0} Silber (rund {1} Taler) und {2} Gold (rund {3} Taler) ans Licht. Jedes {4}. Stück gehört der Obrigkeit, und wer viel auf einmal verkauft, bekommt weniger.": "<b>Silver and gold.</b> Silver Lode and Gold Vein bring {0} silver (about {1} thalers) and {2} gold (about {3} thalers) to light. One in every {4} pieces belongs to the authorities, and selling a lot at once earns less.",
 "<b>Diebe</b> greifen zuerst nach dem Wertvollsten. Verkauf Edelmetall bald oder bring es im Vorratsspeicher in Sicherheit.": "<b>Thieves</b> reach for the most valuable things first. Sell precious metal soon or keep it safe in the granary.",
-"<b>Unglück.</b> Stollen können einstürzen, voll Wasser laufen oder schlagende Wetter führen. Bis zu {0} Leute eilen von selbst herbei und graben den Eingeschlossenen aus. Er überlebt, ist aber verletzt. Wetterführung macht Unglücke seltener.": "<b>Accidents.</b> Tunnels can collapse, flood or fill with firedamp. Up to {0} people rush over on their own and dig out whoever is trapped. They survive, but are injured. Ventilation makes accidents rarer."
+"<b>Unglück.</b> Stollen können einstürzen, voll Wasser laufen oder schlagende Wetter führen. Bis zu {0} Leute eilen von selbst herbei und graben den Eingeschlossenen aus. Er überlebt, ist aber verletzt. Wetterführung macht Unglücke seltener.": "<b>Accidents.</b> Tunnels can collapse, flood or fill with firedamp. Up to {0} people rush over on their own and dig out whoever is trapped. They survive, but are injured. Ventilation makes accidents rarer.",
+"Im Endlosspiel holen Knappen Eisenerz aus dem Berg, später auch Silber und Gold. Die Schmiede macht daraus Eisenzeug und Kuhglocken. Aber Vorsicht: Der Berg arbeitet.": "In the Endless Game miners bring iron ore out of the mountain, and later silver and gold too. The smithy turns the ore into ironware and cowbells. But beware: the mountain is never still.",
+"In der Schreibstube erforschst du im Endlosspiel vier Zweige mit Synergien. Es gibt nur 24 Ränge zu vergeben – du musst dich entscheiden.": "In the Endless Game you research four branches with synergies in the Study. There are only 24 ranks to assign – you have to choose.",
+"Schutz bei Gewitter": "Shelter from Thunderstorms",
+"Zieht ein Gewitter auf, ruht die Arbeit im Freien. Alle warten unter Dach und machen danach von selbst weiter.": "When a thunderstorm comes up, outdoor work stops. Everyone waits under a roof and then carries on by themselves.",
+"Vielfältigere Leute": "More Varied People",
+"Neben Knechten arbeiten jetzt auch Mägde auf der Alm, und die Bewohner und Gäste sehen unterschiedlicher aus.": "Besides farmhands, dairymaids now work on the alp too, and residents and guests look more varied.",
+"Bessere Wege": "Better Paths",
+"Leute und Tiere gehen durchs Gatter und um Tröge, Zäune und Veranden herum statt mitten hindurch.": "People and animals use the gate and walk around troughs, fences and verandas instead of straight through them.",
+"Neue Grafik": "New Graphics",
+"Landschaft, Gebäude, Tiere und Figuren sind von Grund auf neu gestaltet, mit besserem Licht und mehr Einzelheiten.": "Landscape, buildings, animals and people have been redesigned from scratch, with better light and more detail.",
+"Echte Pause": "A Real Pause",
+"In der Pause stehen auch Figuren, Tiere, Rauch und Wasser still. Umsehen kannst du dich weiterhin.": "When paused, people, animals, smoke and water now stand still too. You can still look around.",
+"Was ist neu": "What’s new"
 }

@@ -101,6 +101,10 @@ BUILD_ORDER.push('fischer');                                        // erscheint
   als Funktion (z. B. `Sim.events.trigger('flood')`), anzuhängen über `Sim.name = { … }`.
 - `S.mode`: `'tutorial'` (Mission läuft), `'endless'`, `'menu'` (Titelbild – dort passiert nichts Schlimmes).
 
+## „Was ist neu“ – `Neuigkeiten` (`6x_neuigkeiten.js`)
+
+Band oben rechts im Hauptmenü mit Fenster. Bei jeder Veröffentlichung, die man im Spiel bemerkt: oben in `LISTE` einen Tag mit Punkten `[Symbol, Titel, Text]` ergänzen, kurz und aus Sicht der Spieler. Das Band leuchtet dann, bis das Fenster einmal offen war.
+
 ## Forschung – `Sim.forschung` (`2o_forschung.js`, Fenster `6v_forschung_view.js`)
 
 Nur im Endlosspiel; in Missionen liefern alle Abfragen den neutralen Wert (Faktor 1, Zuschlag 0). Daten in `BALANCE.forschung`: `max` (24 Ränge zusammen),

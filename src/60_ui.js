@@ -201,7 +201,7 @@ const UI = (() => {
     CAMPAIGNS.forEach((c, i) => { const k = c.missions.findIndex(ms => !done[ms.id]); Seiten.setze('p', 'kampagne' + i, Math.floor((k < 0 ? 0 : k) / Seiten.je(4))); });
     const m = $('#menu');
     m.innerHTML = `
-      <button class="ibtn" id="btn-fs" data-m="fullscreen" data-fs title="Vollbild (F)">⛶</button>
+      <button class="ibtn" id="btn-fs" data-m="fullscreen" data-fs title="Vollbild (F)">⛶</button>${Neuigkeiten.band()}
       <div id="title"><div class="title-sub">Eine Wirtschaftssimulation in den Alpen</div><h1>ALMSIMULATOR</h1><div class="title-orn"><i></i><span>✦</span><i></i></div></div>
       <div id="menu-main" class="wood panel">
         <button class="btn gold big" data-m="start">Tutorial starten</button>

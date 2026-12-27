@@ -6187,5 +6187,18 @@
 "<b>Schmiede.</b> Aus {0} Eisenerz und {1} Brett wird {2} Eisenzeug oder eine {3} Kuhglocke (rund {4} Taler).": "<b>Fucina.</b> Da {0} minerali di ferro e {1} asse nasce {2} ferramenta o un {3} campanaccio (circa {4} talleri).",
 "<b>Silber und Gold.</b> Mit Silbergang und Goldader kommen {0} Silber (rund {1} Taler) und {2} Gold (rund {3} Taler) ans Licht. Jedes {4}. Stück gehört der Obrigkeit, und wer viel auf einmal verkauft, bekommt weniger.": "<b>Argento e oro.</b> Con Filone d’argento e Vena d’oro vengono alla luce {0} argento (circa {1} talleri) e {2} oro (circa {3} talleri). Un pezzo ogni {4} spetta alle autorità, e chi vende molto in una volta guadagna meno.",
 "<b>Diebe</b> greifen zuerst nach dem Wertvollsten. Verkauf Edelmetall bald oder bring es im Vorratsspeicher in Sicherheit.": "<b>I ladri</b> puntano prima alle cose più preziose. Vendi presto il metallo prezioso o mettilo al sicuro nel granaio delle scorte.",
-"<b>Unglück.</b> Stollen können einstürzen, voll Wasser laufen oder schlagende Wetter führen. Bis zu {0} Leute eilen von selbst herbei und graben den Eingeschlossenen aus. Er überlebt, ist aber verletzt. Wetterführung macht Unglücke seltener.": "<b>Incidenti.</b> Le gallerie possono crollare, allagarsi o riempirsi di grisù. Fino a {0} persone accorrono da sole e liberano chi è rimasto intrappolato. Sopravvive, ma con ferite. La ventilazione rende gli incidenti più rari."
+"<b>Unglück.</b> Stollen können einstürzen, voll Wasser laufen oder schlagende Wetter führen. Bis zu {0} Leute eilen von selbst herbei und graben den Eingeschlossenen aus. Er überlebt, ist aber verletzt. Wetterführung macht Unglücke seltener.": "<b>Incidenti.</b> Le gallerie possono crollare, allagarsi o riempirsi di grisù. Fino a {0} persone accorrono da sole e liberano chi è rimasto intrappolato. Sopravvive, ma con ferite. La ventilazione rende gli incidenti più rari.",
+"Im Endlosspiel holen Knappen Eisenerz aus dem Berg, später auch Silber und Gold. Die Schmiede macht daraus Eisenzeug und Kuhglocken. Aber Vorsicht: Der Berg arbeitet.": "Nella partita infinita i minatori estraggono minerale di ferro dalla montagna, più tardi anche argento e oro. La fucina trasforma il minerale in ferramenta e campanacci. Ma attenzione: la montagna lavora.",
+"In der Schreibstube erforschst du im Endlosspiel vier Zweige mit Synergien. Es gibt nur 24 Ränge zu vergeben – du musst dich entscheiden.": "Nella partita infinita, allo scrittoio ricerchi quattro rami con sinergie. Ci sono solo 24 gradi da assegnare: devi scegliere.",
+"Schutz bei Gewitter": "Al riparo dal temporale",
+"Zieht ein Gewitter auf, ruht die Arbeit im Freien. Alle warten unter Dach und machen danach von selbst weiter.": "Quando arriva un temporale, il lavoro all’aperto si ferma. Tutti aspettano al coperto e poi riprendono da soli.",
+"Vielfältigere Leute": "Persone più varie",
+"Neben Knechten arbeiten jetzt auch Mägde auf der Alm, und die Bewohner und Gäste sehen unterschiedlicher aus.": "Accanto ai garzoni ora lavorano sull’alpe anche le serve, e abitanti e ospiti hanno un aspetto più vario.",
+"Bessere Wege": "Percorsi migliori",
+"Leute und Tiere gehen durchs Gatter und um Tröge, Zäune und Veranden herum statt mitten hindurch.": "Persone e animali passano dal cancello e girano intorno ad abbeveratoi, recinti e verande invece di attraversarli.",
+"Neue Grafik": "Nuova grafica",
+"Landschaft, Gebäude, Tiere und Figuren sind von Grund auf neu gestaltet, mit besserem Licht und mehr Einzelheiten.": "Paesaggio, edifici, animali e personaggi sono stati rifatti da zero, con una luce migliore e più dettagli.",
+"Echte Pause": "Una vera pausa",
+"In der Pause stehen auch Figuren, Tiere, Rauch und Wasser still. Umsehen kannst du dich weiterhin.": "In pausa si fermano anche personaggi, animali, fumo e acqua. Puoi comunque guardarti intorno.",
+"Was ist neu": "Novità"
 }
