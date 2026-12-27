@@ -557,6 +557,8 @@ const Sim = (() => {
   const getB = id => S.buildings.find(b => b.id === id);
   // Eingebaute Betriebe (b.host) haben keinen eigenen Grundriss: ihr Eingang ist der des Wirtsgebäudes
   const doorOf = b => { const h = (b.host && getB(b.host)) || b; return localToWorld(h, 0, BUILDINGS[h.type].size[1] / 2 + 1.5); };
+  // Wirkung der Forschung (2o_forschung.js): faktor(key) = 1 und plus(key) = 0, solange nichts erforscht ist und außerhalb des Endlosspiels
+  const faktor = key => Sim.forschung ? Sim.forschung.faktor(key) : 1, plus = key => Sim.forschung ? Sim.forschung.plus(key) : 0;
   // Eigenschaft eines Gebäudes unter Berücksichtigung seiner Ausbaustufe (b.lvl)
   function prop(b, key) {
     const d = BUILDINGS[b.type];
@@ -564,7 +566,8 @@ const Sim = (() => {
     // Einbauten sind etwas kleiner als das eigene Gebäude (BUILDINGS.x.annex = { kennwert: wert }) – erst im voll ausgebauten Haus haben sie die volle Größe
     if (b.host && d.annex && d.annex[key] !== undefined) { const h = getB(b.host); if (d.annexFixed || !h || (h.lvl || 0) < (BUILDINGS[h.type].levels || []).length) return d.annex[key]; }   // annexFixed: bleibt immer klein (Stallteil im Wohnhaus)
     for (let l = Math.min(b.lvl || 0, (d.levels || []).length); l > 0; l--) if (d.levels[l - 1][key] !== undefined) { v = d.levels[l - 1][key]; break; }
-    return typeof v === 'function' ? v(b) : v;   // ein Kennwert darf vom Standort abhängen (z. B. Wasserrad nur am Bach)
+    if (typeof v === 'function') v = v(b);   // ein Kennwert darf vom Standort abhängen (z. B. Wasserrad nur am Bach)
+    return v > 0 && (key === 'cows' || key === 'comfort') ? v + plus(key) : v;   // Zuchtbuch und Gute Stube (2o_forschung.js)
   }
   // Wohnlichkeit eines Hauses: Betriebe im Wohnhaus (Einbauten) stören ein wenig – je Einbau annexNoise Punkte (× BUILDINGS.einbau.noise)
   // Eine Kammer unter fremdem Dach (Einbau mit housing) ist so wohnlich, wie ihr Wirtsgebäude es zulässt (BUILDINGS.wirt.roomComfort: Stallgeruch, Gaststube …).
@@ -717,6 +720,7 @@ const Sim = (() => {
     if (b.host) return 'Ein Einbau nimmt selbst keine Einbauten auf.';
     if (!d.annexOf || !d.annexOf.includes(b.type)) return `${d.name} lässt sich hier nicht einbauen.`;
     if (b.prog < 1) return 'Das Haus ist noch nicht fertig.';
+    if (d.single && S.buildings.some(q => q.type === type)) return `${d.name}: Eine genügt.`;
     const slots = prop(b, 'annexSlots') || 0;
     if (!slots) return nextLevel(b) ? 'Hier ist noch kein Platz – erst ausbauen.' : 'Hier ist kein Platz für Einbauten.';
     if (!isUnlocked(type)) return `${d.name} ist noch nicht freigeschaltet.`;
@@ -753,6 +757,7 @@ const Sim = (() => {
   function damage(id, amount, cause) {
     const b = getB(id); if (!b || amount <= 0) return false;
     const tough = prop(b, 'tough'); if (tough !== undefined) amount *= tough;   // gemauerte Ausbaustufen nehmen weniger Schaden
+    if (BUILDINGS[b.type].wall || BUILDINGS[b.type].gate) amount *= faktor('wand');   // Harte Pfosten
     if (amount <= 0) return false;
     b.hp = Math.max(0, hpOf(b) - amount);
     Bus.emit('building:damaged', b, cause);
@@ -1149,7 +1154,7 @@ const Sim = (() => {
       case 'go':
         if (!st.path) { st.path = st.trail ? trailFromValley(st.x, st.z) : findPath(a.x, a.z, st.x, st.z); a.pi = 0; }
         a.anim = a.carry ? 'carry' : 'walk';
-        if (follow(a, st.path, BALANCE.walkSpeed * (0.85 + S.workSpeed * 0.15) * (Sim.krise ? Sim.krise.faktor('wege') : 1), dt)) {   // tiefer Schnee (2j_krise.js)
+        if (follow(a, st.path, BALANCE.walkSpeed * (0.85 + S.workSpeed * 0.15) * (Sim.krise ? Sim.krise.faktor('wege') : 1) * faktor('wege'), dt)) {   // tiefer Schnee (2j_krise.js), Wegebau
           if (wallN && wandTrennt(a.x, a.z, st.x, st.z)) wandHalt(a);
           // das Ziel liegt in oder dicht hinter einem Wandstück (Jäger, der dem Wolf an der Palisade nachstellt): kurz innehalten statt jeden Takt neu zu planen
           // der Weg brach an einem Wandstück ab, das Ziel ist aber erreichbar (alter Weg, neue Wand): von hier neu suchen – höchstens ein paarmal
@@ -1367,7 +1372,7 @@ const Sim = (() => {
       }
       case 'graze': {
         if (isNight() && !c.moving) { c.anim = 'idle'; break; }   // nachts ruhen die Kühe und geben keine Milch
-        c.milk = Math.min(BALANCE.milkMax, c.milk + dt / BALANCE.milkTime * SEASONS[S.season].milk * (Sim.krise ? Sim.krise.faktor('milch') : 1) * (c.pk || 1));   // Jahrgang (2j_krise.js)
+        c.milk = Math.min(BALANCE.milkMax, c.milk + dt / BALANCE.milkTime * SEASONS[S.season].milk * (Sim.krise ? Sim.krise.faktor('milch') : 1) * (c.pk || 1) * faktor('milch'));   // Jahrgang (2j_krise.js)
         c.t -= dt;
         if (c.moving) {
           c.anim = 'walk';
@@ -1411,7 +1416,7 @@ const Sim = (() => {
         if (r < 0.5) setWeather('clear', 150 + Math.random() * 200);
         else if (r < 0.75) setWeather('cloudy', 80 + Math.random() * 100);
         else if (r < 0.9) setWeather('rain', 50 + Math.random() * 60);
-        else setWeather('brewing', 60, 'storm', 45);
+        else setWeather('brewing', 60 + plus('gewitter'), 'storm', 45);   // Wetterkunde: längere Vorwarnung
       } else setWeather('clear');
     }
     if (w.type === 'storm' && w.rain > 0.5) {
@@ -1518,13 +1523,15 @@ const Sim = (() => {
   // Menge steht in S.markt[ware] und halbiert sich jeden Tag (der Markt erholt sich). Andere Waren behalten ihren festen Preis.
   const sattK = (res, g) => { const s = BALANCE.satt[res]; return s ? clamp(1 - (1 - s.min) * Math.max(0, g - s.n) / s.n, s.min, 1) : 1; };
   const glut = res => (S.markt && S.markt[res]) || 0;
+  // Grundpreis beim wartenden Händler samt Marktrecht und Siegel (Forschung)
+  const preis = res => { const t = S.trader, p = t && t.prices[res]; return p > 0 ? p * faktor('preis') * (res === 'kaese' || res === 'bergkaese' ? faktor('kaese') : 1) : 0; };
   // Preis des nächsten Stücks beim wartenden Händler (0 = nimmt er nicht)
-  function priceNow(res) { const t = S.trader; return t && t.prices[res] > 0 ? t.prices[res] * sattK(res, glut(res)) : 0; }
+  function priceNow(res) { return preis(res) * sattK(res, glut(res)); }
   // Erlös für n Stück, Stück für Stück gerechnet
   function sellValue(res, n) {
     const t = S.trader; if (!t || !(t.prices[res] > 0)) return 0;
-    if (!BALANCE.satt[res]) return n * t.prices[res];
-    let sum = 0, g = glut(res); for (let i = 0; i < n; i++) sum += t.prices[res] * sattK(res, g + i);
+    if (!BALANCE.satt[res]) return n * preis(res);
+    let sum = 0, g = glut(res); for (let i = 0; i < n; i++) sum += preis(res) * sattK(res, g + i);
     return sum;
   }
   function sell(res, n) {
@@ -1532,8 +1539,8 @@ const Sim = (() => {
     n = Math.min(n, Math.floor(S.res[res] || 0)); if (n <= 0) return 0;
     if (!(t.prices[res] > 0)) return 0;
     let got = sellValue(res, n);
-    if (BALANCE.satt[res]) {   // Bruchteile eines Talers gehen nicht verloren, sondern in den nächsten Verkauf (S.marktRest)
-      if (!S.markt) S.markt = {}; S.markt[res] = glut(res) + n;
+    if (BALANCE.satt[res]) { if (!S.markt) S.markt = {}; S.markt[res] = glut(res) + n; }
+    if (BALANCE.satt[res] || got % 1) {   // Bruchteile eines Talers gehen nicht verloren, sondern in den nächsten Verkauf (S.marktRest)
       got += S.marktRest || 0; S.marktRest = got - Math.floor(got + 1e-9); got = Math.floor(got + 1e-9);
     }
     S.res[res] -= n; S.res.taler += got; addStat('sold.' + res, n); addStat('earned', got);
@@ -1602,7 +1609,7 @@ const Sim = (() => {
     const k = Math.min(1, dt * 0.35);
     n.food = lerp(n.food, foodT, k); n.housing = lerp(n.housing, (cnt ? hs / cnt : 50) * (0.35 + 0.65 * S.warm), k); n.faith = lerp(n.faith, faith, k); n.fest = lerp(n.fest, 40 + S.festBoost, k);
     S.festBoost = Math.max(0, S.festBoost - dt * 0.05);
-    S.sat = n.food * 0.4 + n.housing * 0.3 + n.faith * 0.15 + n.fest * 0.15;
+    S.sat = Math.min(100, n.food * 0.4 + n.housing * 0.3 + n.faith * 0.15 + n.fest * 0.15);
     S.workSpeed = (0.7 + 0.5 * S.sat / 100) * (SEASONS[S.season].work || 1) * (0.8 + 0.2 * S.warm);   // Winter und Kälte bremsen die Arbeit
   }
   function setRation(r) { S.ration = clamp(r, 0, 2); Bus.emit('ration', S.ration); }
@@ -1612,7 +1619,7 @@ const Sim = (() => {
   const stat = key => S.stats[key] || 0;
 
   // Schwierigkeitsgrad: Faktor einer Stellschraube aus BALANCE.diff[S.diff] (Daten und Umschalten in 2c_schwierigkeit.js); unbekannt = 1
-  const diff = key => { const d = S && BALANCE.diff && BALANCE.diff[S.diff], v = d && d[key]; return typeof v === 'number' ? v : 1; };
+  const diff = key => { const d = S && BALANCE.diff && BALANCE.diff[S.diff], v = d && d[key]; return (typeof v === 'number' ? v : 1) * (Sim.forschung ? Sim.forschung.diff(key) : 1); };   // Forschung senkt Heu, Brennholz, Verderb und Berggefahr
 
   // ------------------------------ Spielstart -------------------------------
   function newGame(mission) {
@@ -1720,17 +1727,17 @@ const Sim = (() => {
     for (const b of S.buildings) {
       if (b.prog < 1) {
         if ((b.rod && b.rod.left.length) || b.wartet) continue;   // der Bauplatz wird noch gerodet · b.wartet: die Baustelle wartet auf Material (Bergalm, 2n_saumzug.js)
-        b.prog += dt / BUILDINGS[b.type].buildTime;
+        b.prog += dt / BUILDINGS[b.type].buildTime * faktor('bau');
         if (b.prog >= 1) { b.prog = 1; Bus.emit('building:done', b); S.jobT = 0; }
       }
-      if (b.up && !b.wartet) { b.up -= dt; if (b.up <= 0) { delete b.up; b.lvl = (b.lvl || 0) + 1; S.jobT = 0; Bus.emit('building:upgraded', b); if (!BUILDINGS[b.type].wall && !BUILDINGS[b.type].gate) Bus.emit('toast', `${prop(b, 'name')} ist fertig ausgebaut.`, 'good'); } }   // Wandstücke meldet 2m_stein.js gesammelt
+      if (b.up && !b.wartet) { b.up -= dt * faktor('bau'); if (b.up <= 0) { delete b.up; b.lvl = (b.lvl || 0) + 1; S.jobT = 0; Bus.emit('building:upgraded', b); if (!BUILDINGS[b.type].wall && !BUILDINGS[b.type].gate) Bus.emit('toast', `${prop(b, 'name')} ist fertig ausgebaut.`, 'good'); } }   // Wandstücke meldet 2m_stein.js gesammelt
       if (b.busyT > 0) b.busyT -= dt;
       if (b.slots && b.prog >= 1) {
         // S.keepKaese: so viele Laibe Jungkäse bleiben für Küche, Gasthaus und Handel im Vorrat, statt in den Keller zu wandern
         const cap = prop(b, 'slots'), ripen = (b.lvl && prop(b, 'ripen')) || 1;   // tiefer Keller (Ausbaustufe): mehr Plätze, reift schneller
         while (b.slots.length < cap && S.res.kaese >= 1 + (S.keepKaese || 0)) { S.res.kaese -= 1; b.slots.push(0); }
         for (let i = b.slots.length - 1; i >= 0; i--) {
-          b.slots[i] += dt / BALANCE.ripenTime * ripen;
+          b.slots[i] += dt / BALANCE.ripenTime * ripen * faktor('reife');
           if (b.slots[i] >= 1) { b.slots.splice(i, 1); S.res.bergkaese += 1; addStat('produced.bergkaese', 1); Bus.emit('produced', 'bergkaese', 1, { x: b.x, z: b.z }); }
         }
       }
@@ -1765,7 +1772,7 @@ const Sim = (() => {
     prop, comfortOf, worth, upgrade, nextLevel, annexesOf, annexOptions, addAnnex, annexBlock, annexCost,
     hooks: HOOKS,
     // Innenleben für Erweiterungsmodule (nicht für Oberfläche/Grafik gedacht)
-    X: { aussenrum, GEWITTER, GEWITTER_DIENST, gewitter, schutz, imHaus, PLANNERS, ACTIONS, DUTIES, DUTY_END, endDuty, NIGHT, depot, go, anim, act, wait, follow, freeCell, los, nearestB, addAgent, freeAgent, releaseHolds, trailFromValley, FENCES, toLocal, eckenweg, heraus, rectO, baueHindernisse, get solids() { return solids; }, zaunQuer: (ax, az, bx, bz) => fenceList.some(F => zaunQuer(F, [ax, az], [bx, bz])),
+    X: { faktor, plus, preis, aussenrum, GEWITTER, GEWITTER_DIENST, gewitter, schutz, imHaus, PLANNERS, ACTIONS, DUTIES, DUTY_END, endDuty, NIGHT, depot, go, anim, act, wait, follow, freeCell, los, nearestB, addAgent, freeAgent, releaseHolds, trailFromValley, FENCES, toLocal, eckenweg, heraus, rectO, baueHindernisse, get solids() { return solids; }, zaunQuer: (ax, az, bx, bz) => fenceList.some(F => zaunQuer(F, [ax, az], [bx, bz])),
       done, isNight, driveToStall, trimMilk, liveIn, rehome, isUnlocked, get navWater() { return navWater; }, cellX, cellZ, pasturePoint, freshName, freshPerson, rebuildNav, assignJobs, VALLEY, cellOf, CELL,
       blocked: (x, z) => { const c = cellOf(x, z); return c < 0 || !!nav[c]; },
       // Ring ohne Tor: wandTrennt(ax, az, bx, bz) = zwischen den Stellen liegt eine Wand ohne Tor; inWand(x, z) = Stelle in einem Wandstück (kein Tor);

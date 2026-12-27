@@ -250,7 +250,7 @@ SEASONS.herbst.buy = { proviant: 1.5, mehl: 1.5 };
   }
   const stallRoom = (S, b) => Sim.prop(b, 'cows') - S.cows.filter(c => c.stall === b.id).length;
   function comeUp(S, o, i) {
-    const st = o.stall && Sim.getB(o.stall), home = st && st.type === 'stall' && stallRoom(S, st) > 0 ? st : S.buildings.find(b => b.type === 'stall' && b.prog >= 1 && stallRoom(S, b) > 0);
+    const st = o.stall && Sim.getB(o.stall), home = st && st.type === 'stall' && stallRoom(S, st) + X.alteKuh() > 0 ? st : S.buildings.find(b => b.type === 'stall' && b.prog >= 1 && stallRoom(S, b) > 0);
     const c = { id: o.id, name: o.name, x: Terrain.pathX(X.VALLEY.z) + Math.random() * 2, z: X.VALLEY.z + i * 2.5, hd: Math.PI, state: 'path', next: 'graze', anim: 'walk',
       milk: 0, t: 3, stall: home ? home.id : null, hold: null, pi: 0, hue: o.hue || 0 };
     const tp = X.pasturePoint(c); c.path = X.trailFromValley(tp[0], tp[1]);

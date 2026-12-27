@@ -258,7 +258,7 @@ Sim.kampf = (() => {
   function leaveTower(a) { if (a.onTower) { a.x = a.onTower[0]; a.z = a.onTower[1]; delete a.onTower; } }
   function hurtAgent(a, pts, cause) {
     const S = Sim.S; if (!a || !S.agents.includes(a) || isDown(a) || !(pts > 0)) return;
-    a.hp = hpA(a) - pts / K.hpAgent;
+    a.hp = hpA(a) - pts / K.hpAgent * (isWehr(a) ? X.faktor('schaden') : 1);   // Landwehr
     Bus.emit('agent:hurt', a, cause);
     if (a.hp > 0) return;
     if (a.base === 'vroni' || a.base === 'sepp') {   // die beiden sterben nie: sie gehen zu Boden und erholen sich
@@ -402,7 +402,7 @@ Sim.kampf = (() => {
     const S = Sim.S;
     if (!w.free) S.res.munition = Math.max(0, S.res.munition - 1);
     d.cd = w.cd;
-    const hit = Math.random() < hitChance(dist, w.range) * cover(a.x, a.z, f.x, f.z) * (d.tired ? 1 - K.patrol.tiredAim * d.tired : 1);   // müde Streifengänger treffen schlechter
+    const hit = Math.random() < hitChance(dist, w.range) * cover(a.x, a.z, f.x, f.z) * (d.tired ? 1 - K.patrol.tiredAim * d.tired : 1) * X.faktor('treffer');   // müde Streifengänger treffen schlechter, geübte Schützen besser
     Bus.emit('kampf:shot', a, f, hit);
     if (hit) hurtFoe(f, w.dmg, a);
   }
@@ -1066,7 +1066,7 @@ Sim.kampf = (() => {
       } else if (a.onTower) { if (d && d.k === 'turm') stepTurm(a, dt, S); else leaveTower(a); }
       if (a.plan.length && a.plan[0].k === 'wehr' && !(a.duty && (a.duty.k === 'wehr' || a.duty.k === 'down' || a.duty.k === 'flucht'))) a.plan = [];
       if (a.hp !== undefined) {   // Erholung: im Schlaf zu Hause und nachts schneller
-        a.hp += dt * K.heal * (a.asleep && !isHiding(a) ? K.healHome : 1) * (night ? 1.5 : 1);
+        a.hp += dt * K.heal * X.faktor('heilung') * (a.asleep && !isHiding(a) ? K.healHome : 1) * (night ? 1.5 : 1);
         if (a.hp >= 1) delete a.hp;
       }
     }

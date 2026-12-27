@@ -118,6 +118,7 @@ BUILDINGS.weide.pasture = true;
     }
     S.almen = S.almen.filter(a => a.hut || S.buildings.some(b => b.alm === a.id));
   }
+  const mainMax = () => CFG.main + (Sim.forschung ? Sim.forschung.plus('haupt') : 0);   // Große Alm (2o_forschung.js)
   function count(id) {
     const n = { main: 0, pastures: 0, small: 0 };
     for (const b of Sim.S.buildings) { if (b.alm !== id || b.host) continue; const k = kindOf(b.type);   /* Einbauten (b.host) zählen nicht */ if (k === 'haupt') n.main++; else if (k === 'weide') n.pastures++; else if (k === 'klein') n.small++; }
@@ -126,7 +127,7 @@ BUILDINGS.weide.pasture = true;
   function view(a) {
     const n = count(a.id), hut = a.hut && Sim.getB(a.hut);
     return { id: a.id, name: a.name, x: a.x, z: a.z, radius: CFG.radius, site: a.site, hut: a.hut, founded: a.founded, home: !!(hut && def(hut.type).fixed),
-      main: n.main, mainMax: CFG.main, pastures: n.pastures, pastureMax: CFG.pastures, small: n.small, full: n.main >= CFG.main };
+      main: n.main, mainMax: mainMax(), pastures: n.pastures, pastureMax: CFG.pastures, small: n.small, full: n.main >= mainMax() };
   }
   const list = () => (Sim.S.almen || []).map(view);
   const of = (x, z) => { const a = Sim.S.almen && ofRaw(Sim.S, x, z); return a ? view(a) : null; };
@@ -215,7 +216,7 @@ BUILDINGS.weide.pasture = true;
 
   // ----------------------------- Platzierungsregeln ------------------------
   function fullHint(S, a) {
-    const other = S.almen.find(o => o !== a && o.hut && o.founded && count(o.id).main < CFG.main);
+    const other = S.almen.find(o => o !== a && o.hut && o.founded && count(o.id).main < mainMax());
     if (other) return `auf der ${other.name} ist noch Platz`;
     const free = SITES.find(s => !s.needs && room(s));
     if (free) return `gründe mit einer Almhütte eine weitere Alm (${free.name})`;
@@ -247,7 +248,7 @@ BUILDINGS.weide.pasture = true;
     }
     if (!a.founded) return no('Die Almhütte ist noch im Bau');
     const k = kindOf(type), n = count(a.id);
-    if (k === 'haupt' && n.main >= CFG.main) return no(`${a.name} ist voll (${n.main} von ${CFG.main} Hauptgebäuden) – ${fullHint(S, a)}`);
+    if (k === 'haupt' && n.main >= mainMax()) return no(`${a.name} ist voll (${n.main} von ${mainMax()} Hauptgebäuden) – ${fullHint(S, a)}`);
     if (k === 'weide' && n.pastures >= CFG.pastures) return no(`${a.name} hat schon ${n.pastures} Weiden – mehr trägt eine Alm nicht`);
     return undefined;
   });
@@ -266,7 +267,7 @@ BUILDINGS.weide.pasture = true;
       const a = S.almen.find(q => q.hut === b.id); if (!a || a.founded) return;
       const first = !a.est; a.founded = a.est = true;
       Bus.emit('alm:founded', a, first);
-      if (!quiet(S) && !def(b.type).fixed) Bus.emit('toast', first ? `Die ${a.name} ist gegründet! In ihrem Umkreis darfst du wieder bauen – ${CFG.main} Hauptgebäude und ${CFG.pastures} Weiden.` : `Die ${a.name} hat wieder eine Almhütte.`, 'good');
+      if (!quiet(S) && !def(b.type).fixed) Bus.emit('toast', first ? `Die ${a.name} ist gegründet! In ihrem Umkreis darfst du wieder bauen – ${mainMax()} Hauptgebäude und ${CFG.pastures} Weiden.` : `Die ${a.name} hat wieder eine Almhütte.`, 'good');
     } else if (b.type === 'bruecke') {
       ensureWater(S); Bus.emit('alm:bridge', true);
       if (!quiet(S) && canFound()) Bus.emit('toast', 'Die Brücke steht! Am anderen Ufer kannst du jetzt mit einer Almhütte eine zweite Alm gründen.', 'good');

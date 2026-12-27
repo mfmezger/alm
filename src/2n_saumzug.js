@@ -250,7 +250,7 @@ BALANCE.saum = {
   }
   // Mit Last im Bannwald: Der Schritt des Kerns (und der Zuschlag gesicherter Abschnitte) wird auf das Lasttempo zurückgenommen
   function tempo(dt, S) {
-    const z0 = Terrain.routes.pass.pts[0][1] + 4, f0 = (0.85 + S.workSpeed * 0.15) * (Sim.krise ? Sim.krise.faktor('wege') : 1);
+    const z0 = Terrain.routes.pass.pts[0][1] + 4, f0 = (0.85 + S.workSpeed * 0.15) * (Sim.krise ? Sim.krise.faktor('wege') : 1) * X.faktor('wege');
     for (const a of S.agents) {
       if (!a.duty || !a.duty.load || a.z > z0 || !a.plan.length || a.plan[0].k !== 'go' || !a.plan[0].path) continue;
       const fo = X.forestAt(a.x, a.z), wi = S.season === 'winter' && a.duty.k === 'saum' ? W.winter : 1; if (!fo && wi === 1) continue;

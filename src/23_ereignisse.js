@@ -803,7 +803,8 @@ BALANCE.events = {
     ev.cool -= dt; ev.chk -= dt;
     if (ev.chk > 0) return; ev.chk = E.check;
     if (ev.cool > 0 || busy() || raid()) return;
-    const C = E.chance, w = S.weather, f = k => sf(S, k), day = BALANCE.dayLength, roll = (p, k) => Math.random() < p * E.check * Sim.diff(k || 'events');   // Schwierigkeitsgrad: Faktor auf alle Chancen
+    const C = E.chance, w = S.weather, f = k => sf(S, k), day = BALANCE.dayLength, roll = (p, k) => Math.random() < p * E.check * Sim.diff(k || 'events'),   // Schwierigkeitsgrad: Faktor auf alle Chancen
+      fb = Sim.forschung ? Sim.forschung.diff('berg') : 1;   // Bergerfahrung (2o_forschung.js)
     if (w.type === 'storm') {
       if (roll(C.flood / 45 * f('flood')) && trigger('flood')) return;
       if (roll(C.lightning / 45 * f('lightning')) && trigger('fire', { cause: 'blitz', strength: 0.4 })) return;
@@ -820,8 +821,8 @@ BALANCE.events = {
     }
     // Muren gehen vor allem bei Regen ab, Lawinen (Winter, Frühling) auch so – und beide dort, wo der Schutzwald fehlt
     let slide = 0; for (const b of S.buildings) { if (b.host) continue; const h = slopePath(b.x, b.z); if (h.risk > 0.25) slide = Math.max(slide, h.risk * (1 - 0.8 * shelter(forestOn(h.path).length, h.path))); }
-    if (slide > 0 && roll(C.avalanche / day * f('avalanche') * (snowy(S) ? 1.5 : w.rain > 0.3 ? 3 : 0.6) * slide) && trigger('avalanche')) return;
-    if (roll(C.rockfall / day * f('rockfall')) && trigger('rockfall')) return;
+    if (slide > 0 && roll(C.avalanche / day * f('avalanche') * (snowy(S) ? 1.5 : w.rain > 0.3 ? 3 : 0.6) * slide * fb) && trigger('avalanche')) return;
+    if (roll(C.rockfall / day * f('rockfall') * fb) && trigger('rockfall')) return;
     if (S.cows.length >= 2 && roll(C.cattle / day, 'plague')) trigger('cattlePlague');
   }
   Bus.on('raid:over', () => { const S = Sim.S; if (S && S.ev) S.ev.cool = Math.max(S.ev.cool, E.afterRaid); });
