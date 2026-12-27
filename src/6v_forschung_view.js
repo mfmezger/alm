@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// FORSCHUNG (Darstellung und Bedienung): Schreibstube (Haus und Anbau), Symbole, das Fenster „Forschung“ mit den drei Zweigen,
+// FORSCHUNG (Darstellung und Bedienung): Schreibstube (Haus und Anbau), Symbole, das Fenster „Forschung“ mit den vier Zweigen,
 // Zusätze in den Infofenstern (Schreibstube, Almhaus) und die Almanach-Seite. Logik und öffentliche API: 2o_forschung.js (Sim.forschung).
 //
 //   ForschungView.open(id?)   öffnet das Fenster, auf Wunsch mit einer ausgewählten Forschung
@@ -95,15 +95,19 @@ const ForschungView = (() => {
     pfad(g, '#8f6038', [[8, 40], [8, 14], [20, 8], [32, 14], [44, 8], [56, 14], [56, 40]], '#2e1c0e'); g.fillStyle = '#b8322a'; g.beginPath(); g.moveTo(32, 32); g.bezierCurveTo(20, 24, 25, 15, 32, 21); g.bezierCurveTo(39, 15, 44, 24, 32, 32); g.fill();
   };
   const BILD = { kraeuter: 'milch', keller: 'kaese', heu: 'heu', rauch: 'speck', zucht: 'fo_kuh', siegel: 'bergkaese', zimmer: 'bretter', ofen: 'fo_ofen', wege: 'fo_weg', stube: 'fo_stube', markt: 'taler', gross: 'fo_alm',
-    scheibe: 'fo_scheibe', wetter: 'storm', pfosten: 'fo_pfosten', apotheke: 'medizin', berg: 'fo_berg', landwehr: 'gewehr' };
+    scheibe: 'fo_scheibe', wetter: 'storm', pfosten: 'fo_pfosten', apotheke: 'medizin', berg: 'fo_berg', landwehr: 'gewehr',
+    schuerf: 'bergwerk', zimmerung: 'fo_stempel', schmied: 'schmiede', wetterf: 'fo_lampe', silber: 'silber', gold: 'gold' };
 
   // ---------------------------------- Texte ----------------------------------
+  const GANZ = Object.keys(L).reduce((n, id) => n + L[id].max, 0);   // Ränge des ganzen Baums
   const EFF = {
     kraeuter: n => `+${n} % Milch`, keller: n => `Käse reift ${n} % schneller`, heu: n => `${n} % weniger Heu`, rauch: n => `Vorräte halten ${n} % länger`,
     zucht: n => n === 1 ? '1 Kuh mehr je Stall' : `${n} Kühe mehr je Stall`, siegel: n => `+${n} % Käsepreis`,
     zimmer: n => `Bauen geht ${n} % schneller`, ofen: n => `${n} % weniger Brennholz`, wege: n => `Leute ${n} % schneller zu Fuß`, stube: n => `+${n} Wohnlichkeit`, markt: n => `+${n} % Verkaufspreis`, gross: n => `+${n} Hauptgebäude je Alm`,
     scheibe: n => `Schützen treffen ${n} % öfter`, wetter: n => `Gewitter ${n} s früher angekündigt`, pfosten: n => `Wände halten ${n} % mehr aus`, apotheke: n => `Wunden heilen ${n} % schneller`, berg: n => `${n} % weniger Gefahr am Berg`,
     landwehr: n => `Aufgebotene nehmen ${n} % weniger Schaden`,
+    schuerf: n => `Bergwerk fördert ${n} % schneller`, zimmerung: n => `${n} % weniger Grubenholz`, schmied: n => `Schmiede ${n} % schneller`, wetterf: n => `${n} % weniger Unglücke im Stollen`,
+    silber: n => `${n} % Silber in der Ausbeute`, gold: n => `${n} % Gold in der Ausbeute`,
   };
   const eff = (id, n) => n ? EFF[id](n) : 'noch keine Wirkung';
   const syn = (id, n) => id === 'gross' || id === 'zucht' || id === 'stube' ? `+${n}` : id === 'wetter' ? `+${n} s` : `+${n} %`;
@@ -139,10 +143,10 @@ const ForschungView = (() => {
       const z = (id, name) => { const n = R.vergeben(id || undefined), why = R.verlernBlock(id || undefined), k = id || 'alle';
         return `<button class="btn wide${sicher === k ? ' danger' : ''}" data-f="x:${k}" ${why ? 'disabled' : ''} title="${why}">${sicher === k ? 'Wirklich verlernen?' : name} · ${n === 1 ? '1 Rang' : `${n} Ränge`} · ${ic('taler')} ${R.gebuehr(id || undefined)}</button>`; };
       return `<h3>Verlernen</h3><p>Die Ränge werden wieder frei und du kannst sie neu vergeben. Es kostet ${F.gebuehr} Taler je Rang, ausgegebene Waren sind verloren. Was schon steht oder im Stall ist, bleibt.</p>
-        ${Object.keys(F.zweige).map(id => z(id, F.zweige[id].name)).join('')}${z('', 'Alle drei Zweige')}<button class="btn wide" data-f="v:0">Zurück</button>`;
+        ${Object.keys(F.zweige).map(id => z(id, F.zweige[id].name)).join('')}${z('', 'Alle Zweige')}<button class="btn wide" data-f="v:0">Zurück</button>`;
     }
     const f = sel && R.list().find(q => q.id === sel);
-    if (!f) return `<h3>Was soll erforscht werden?</h3><p>Es gibt ${F.max} Ränge zu vergeben, der ganze Baum hätte ${2 * F.max}: Du musst dich entscheiden. Tipp eine Forschung an, um Wirkung, Kosten und Synergien zu sehen.</p>
+    if (!f) return `<h3>Was soll erforscht werden?</h3><p>Es gibt ${F.max} Ränge zu vergeben, der ganze Baum hätte ${GANZ}: Du musst dich entscheiden. Tipp eine Forschung an, um Wirkung, Kosten und Synergien zu sehen.</p>
       <p class="hint">Linien verbinden, was sich gegenseitig stärkt. Manche Synergie reicht in einen anderen Zweig.</p>`;
     let h = `<h3>${ic(BILD[f.id], 'lg')} ${f.name}</h3><div class="sub">${F.zweige[f.zweig].name} · ${f.max > 1 ? `Rang ${f.rang} von ${f.max}` : f.rang ? 'Meisterschaft erreicht' : 'Meisterschaft'}</div><p>${f.text}</p>`;
     h += `<div class="row"><span>Jetzt</span><b>${eff(f.id, f.wert)}</b></div>`;
@@ -161,7 +165,7 @@ const ForschungView = (() => {
       <div class="fo-kopf"><span>Ränge vergeben</span><b>${n} / ${F.max}</b>${UI.bar(n / F.max * 100)}<button class="btn" data-f="v:1" ${n ? '' : 'disabled'}>Verlernen …</button></div>
       ${lauf ? `<div class="fo-lauf">${ic(BILD[lauf.id])}<span><b>${L[lauf.id].name}</b> ${lauf.ruht ? 'ruht – niemand arbeitet gerade in der Schreibstube' : `noch ${Almanach.fmt.sek(lauf.rest)} Arbeit`}</span>${UI.bar((1 - lauf.rest / lauf.all) * 100)}</div>` : ''}
       <div class="fo-tabs">${Object.keys(F.zweige).map(z => `<button class="${tab === z ? 'on' : ''}${nah(z) ? ' nah' : ''}" data-f="z:${z}">${F.zweige[z].name}</button>`).join('')}</div>
-      <div class="fo-w3"><div class="fo-drei">${Object.keys(F.zweige).map(z => baum(z, lauf)).join('')}</div><div class="fo-d">${detail(lauf)}</div></div>`;
+      <div class="fo-w3"><div class="fo-alle">${Object.keys(F.zweige).map(z => baum(z, lauf)).join('')}</div><div class="fo-d">${detail(lauf)}</div></div>`;
   }
   let letztes = '';
   function zeichne() {
@@ -203,7 +207,7 @@ const ForschungView = (() => {
   UI.ext.almanach.push({ id: 'forschung', title: 'Forschung', html: () => {
     const f = Almanach.fmt;
     return `<h3>Forschung</h3><p>Im Endlosspiel macht die <b>Schreibstube</b> deine Alm Rang für Rang besser. Sie steht als eigenes Haus oder als Einbau im Almhaus, zählt nicht als Hauptgebäude und braucht jemanden am Pult. Jeder Rang kostet Taler, Waren und Arbeitszeit; geforscht wird immer nur an einer Sache.</p>`
-      + f.liste([`<b>Höchstens ${F.max} Ränge.</b> Der ganze Baum hätte ${2 * F.max}: ein voller Zweig und ein halber, oder von allem etwas.`,
+      + f.liste([`<b>Höchstens ${F.max} Ränge.</b> Der ganze Baum hätte ${GANZ}: ein voller Zweig und ein halber, oder von allem etwas.`,
         `<b>Tore.</b> Die zweite Reihe öffnet mit ${F.tore[2]} Rängen im selben Zweig, die dritte mit ${F.tore[3]}, die Meisterschaft mit ${F.tore[4]}.`,
         '<b>Synergien.</b> Manche Forschung stärkt eine andere, auch über Zweige hinweg – aber nur, wenn diese selbst schon einen Rang hat.',
         `<b>Verlernen.</b> Je Zweig oder ganz, für ${F.gebuehr} Taler je Rang. Die Ränge werden frei, ausgegebene Waren sind verloren, Gebautes bleibt stehen.`])
@@ -212,9 +216,9 @@ const ForschungView = (() => {
   } });
 
   const css = document.createElement('style');
-  css.textContent = `#modal-box.m-forschung{width:min(1120px,100%)}.fo-kopf{display:flex;align-items:center;gap:10px;margin:2px 0 8px;flex-wrap:wrap}.fo-kopf .bar{flex:1 1 0;min-width:30px}.fo-kopf .btn{min-height:34px;padding:4px 12px;font-size:13.5px}
+  css.textContent = `#modal-box.m-forschung{width:min(1340px,100%)}.fo-kopf{display:flex;align-items:center;gap:10px;margin:2px 0 8px;flex-wrap:wrap}.fo-kopf .bar{flex:1 1 0;min-width:30px}.fo-kopf .btn{min-height:34px;padding:4px 12px;font-size:13.5px}
     .fo-lauf{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.24);border-radius:4px;padding:5px 9px;margin-bottom:8px;font-size:13.5px}.fo-lauf span{flex:1;min-width:0}.fo-lauf .bar{flex:none;width:90px}
-    .fo-w3{display:flex;gap:14px;align-items:flex-start}.fo-drei{flex:1;min-width:0;display:flex;gap:12px}.fo-z{flex:1 1 0;min-width:0;background:rgba(0,0,0,.18);border:1px solid rgba(187,177,139,.16);border-radius:4px;padding:6px 4px 4px}
+    .fo-w3{display:flex;gap:14px;align-items:flex-start}.fo-alle{flex:1;min-width:0;display:flex;gap:12px}.fo-z{flex:1 1 0;min-width:0;background:rgba(0,0,0,.18);border:1px solid rgba(187,177,139,.16);border-radius:4px;padding:6px 4px 4px}
     #modal-box .fo-z h4{display:flex;justify-content:space-between;gap:6px;margin:0 6px 2px;letter-spacing:.06em}.fo-z h4 b{color:var(--cream)}
     .fo-b{position:relative}.fo-l{position:absolute;inset:0;width:100%;pointer-events:none}.fo-l path{fill:none;stroke:#6b6650;stroke-width:2;vector-effect:non-scaling-stroke}.fo-l path.an{stroke:#d9b558}.fo-l path.hell{stroke:#8fd0a0;stroke-width:3}
     .fo-t{position:absolute;left:0;right:0;height:${T}px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#c9b98a;pointer-events:none}.fo-t span{background:#1b2721;padding:1px 8px;border-radius:8px;border:1px solid rgba(187,177,139,.25)}.fo-t.auf span{display:none}
@@ -224,9 +228,9 @@ const ForschungView = (() => {
     .fo-n.nah{border-color:#8fd0a0;box-shadow:0 0 0 2px rgba(143,208,160,.45)}.fo-n.on{border-color:#fff3d2;box-shadow:0 0 0 2px #fff3d2}.fo-n.lauf i::after{content:' …'}
     .fo-d{flex:none;width:290px;background:rgba(0,0,0,.22);border-radius:4px;padding:10px 12px;line-height:1.4;font-size:14px}.fo-d h3{font-weight:400;font-size:21px;color:#fff3d2;display:flex;align-items:center;gap:8px}.fo-d .sub{font-size:12px;color:var(--gold)}.fo-d p{margin:6px 0}
     .fo-d .row b{text-align:right}.fo-neu{color:#a9dcb4}.fo-s{font-size:13px;margin:5px 0}.fo-s>b{color:var(--gold);font-weight:600}.fo-s .linkbtn{font-size:13px;padding:2px 0}.fo-k{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:9px}.fo-c{display:inline-flex;align-items:center;gap:3px;font-weight:600}.fo-c .ic{width:20px;height:20px}.fo-c.bad{color:#f0a088}.fo-w{font-size:13px;margin-top:6px;color:#e8cfa0}
-    @media (min-width:1001px){.fo-n>span{padding-bottom:1px}.fo-n .ic{position:absolute;right:5px;bottom:3px;width:23px;height:23px}}
+    @media (min-width:1321px){.fo-n>span{padding-bottom:1px}.fo-n .ic{position:absolute;right:5px;bottom:3px;width:23px;height:23px}}
     .fo-tabs{display:none;gap:4px;margin-bottom:6px}.fo-tabs button{flex:1 1 0;min-width:0;font:inherit;font-size:13px;line-height:1.15;color:var(--cream);background:linear-gradient(#333d33,#232e27);border:1px solid #69664e;border-radius:4px;padding:6px 4px;min-height:42px;cursor:pointer}.fo-tabs button.on{background:linear-gradient(#e2b54a,#9a6a18);color:#2a1a06}.fo-tabs button.nah:not(.on){border-color:#8fd0a0;box-shadow:0 0 0 1px #8fd0a0}
-    @media (max-width:1000px){.fo-tabs{display:flex}.fo-z{display:none}.fo-z.on{display:block}.fo-z h4{visibility:hidden;height:0;overflow:hidden}.fo-d{width:min(290px,46%);position:sticky;top:0}}
+    @media (max-width:1320px){.fo-tabs{display:flex}.fo-z{display:none}.fo-z.on{display:block}.fo-z h4{visibility:hidden;height:0;overflow:hidden}.fo-d{width:min(290px,46%);position:sticky;top:0}}
     @media (max-width:640px){.fo-w3{flex-direction:column;align-items:stretch}.fo-d{width:auto;position:static}#modal-box.m-forschung{padding:14px 10px 12px}}`;
   document.head.appendChild(css);
 

@@ -10,7 +10,7 @@ const ueberfluss = g => { for (const k of Object.keys(g.S().res)) g.S().res[k] =
 
 test('Forschung: Datensatz stimmig – jeder Zweig 16 Ränge, Tore erreichbar, Waren und Synergien bekannt, Obergrenze nie unter der Summe ohne Synergien', () => {
   const g = endlos(), F = g.BALANCE.forschung, L = F.liste;
-  assert.equal(Object.values(L).reduce((n, d) => n + d.max, 0), 2 * F.max);
+  assert.equal(Object.values(L).reduce((n, d) => n + d.max, 0), 16 * Object.keys(F.zweige).length); assert.ok(F.max < 2 * 16, 'zwei volle Zweige gehen nicht');
   for (const z in F.zweige) {
     const l = Object.values(L).filter(d => d.zweig === z); assert.equal(l.reduce((n, d) => n + d.max, 0), 16, z);
     for (const reihe of [2, 3, 4]) assert.ok(l.filter(d => d.reihe < reihe).reduce((n, d) => n + d.max, 0) >= F.tore[reihe], `${z}: Reihe ${reihe} ist erreichbar`);
@@ -25,8 +25,8 @@ test('Forschung: Datensatz stimmig – jeder Zweig 16 Ränge, Tore erreichbar, W
 
 test('Forschung: ohne Ränge und außerhalb des Endlosspiels bleibt alles neutral', () => {
   const g = endlos(), R = g.Sim.forschung, alles = Object.fromEntries(Object.keys(g.BALANCE.forschung.liste).map(k => [k, g.BALANCE.forschung.liste[k].max]));
-  const neutral = () => { for (const k of ['milch', 'reife', 'bau', 'wege', 'preis', 'kaese', 'treffer', 'heilung', 'wand', 'schaden', 'gibtsnicht']) assert.equal(R.faktor(k), 1, k);
-    for (const k of ['hay', 'heat', 'spoil', 'berg', 'raids']) assert.equal(R.diff(k), 1, k); for (const k of ['cows', 'comfort', 'haupt', 'gewitter']) assert.equal(R.plus(k), 0, k); };
+  const neutral = () => { for (const k of ['milch', 'reife', 'bau', 'wege', 'preis', 'kaese', 'treffer', 'heilung', 'wand', 'schaden', 'erz', 'grubenholz', 'schmiede', 'unglueck', 'gibtsnicht']) assert.equal(R.faktor(k), 1, k);
+    for (const k of ['hay', 'heat', 'spoil', 'berg', 'raids']) assert.equal(R.diff(k), 1, k); for (const k of ['cows', 'comfort', 'haupt', 'gewitter', 'silber', 'gold']) assert.equal(R.plus(k), 0, k); };
   neutral();
   setze(g, alles); assert.ok(R.faktor('milch') > 1);
   g.S().mode = 'tutorial'; neutral(); assert.match(R.block('kraeuter'), /Endlosspiel/); assert.equal(R.start('kraeuter').ok, false);
@@ -74,7 +74,7 @@ test('Forschung: Synergien stärken nur, was selbst einen Rang hat, und enden an
   setze(g, { zimmer: 3, pfosten: 1 }); assert.equal(R.wert('pfosten'), 16); nah(R.faktor('wand'), 1 / 1.16);
   setze(g, { kraeuter: 3, zucht: 3, heu: 3 }); assert.equal(R.wert('kraeuter'), 15); assert.equal(R.wert('heu'), 21); nah(R.diff('hay'), 0.79);
   for (const f of R.list()) assert.ok(f.wert <= f.cap, f.id);
-  assert.deepEqual(R.list().find(f => f.id === 'zimmer').staerkt.sort(), ['pfosten', 'wege']);
+  assert.deepEqual(R.list().find(f => f.id === 'zimmer').staerkt.sort(), ['pfosten', 'wege', 'zimmerung']);
 });
 
 test('Forschung: Verlernen je Zweig oder ganz, gegen Gebühr; Waren bleiben weg, der laufende Rang wird erstattet', () => {

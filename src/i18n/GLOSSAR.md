@@ -30,6 +30,7 @@ Schlüssel in `src/i18n/<sprache>.json` ist der deutsche Text. `{0}`, `{1}` … 
 | Palisade / Tor / Wachturm / Waffenkammer / Streife | palisade / gate / watchtower / armoury / patrol | palissade / porte / tour de guet / armurerie / patrouille | palizzata / porta / torre di guardia / armeria / pattuglia | Palisade / Tor / Wachtturm / Waffechammere / Streife |
 | Sturm läuten / aufbieten | sound the alarm / call up | sonner l’alarme / mobiliser | suonare l’allarme / chiamare a raccolta | Sturm lüte / ufbiete |
 | Viehdiebe / Söldner / Grenzwächter (Finanzer) | cattle thieves / mercenaries / border guards | voleurs de bétail / mercenaires / douaniers | ladri di bestiame / mercenari / finanzieri | Vehdieb / Söldner / Gränzwächter |
+| Bergwerk / Knappe / Stollen / Ader / Schmiede | mine / miner / tunnel / vein / smithy | mine / mineur / galerie / filon / forge | miniera / minatore / galleria / filone / fucina | Bärgwärch / Chnapp / Stolle / Adere / Schmitte |
 | Schmuggel / Schwärzer / Schwärzerbuch / Hehler / Versteck | smuggling / smugglers / smugglers’ ledger / fence / hideout | contrebande / contrebandiers / carnet de contrebande / receleur / cachette | contrabbando / contrabbandieri / registro dei contrabbandieri / ricettatore / nascondiglio | Schmuggel / Schwärzer / Schwärzerbuech / Hehler / Versteck |
 | Ausbau / Einbau / abreißen / anwählen | upgrade / extension / demolish / select | amélioration / annexe / démolir / sélectionner | ampliamento / annesso / demolire / selezionare | Usbou / Iibou / abriisse / aawähle |
 

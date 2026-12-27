@@ -105,11 +105,19 @@ BUILD_ORDER.push('fischer');                                        // erscheint
 
 Nur im Endlosspiel; in Missionen liefern alle Abfragen den neutralen Wert (Faktor 1, Zuschlag 0). Daten in `BALANCE.forschung`: `max` (24 Ränge zusammen),
 `tore` (nötige Ränge im Zweig je Reihe), Kosten, `gebuehr` fürs Verlernen und `liste` mit `je` (Wirkung je Rang), `syn` (Synergien `{ andere: Zuschlag je Rang }`) und `cap` (Obergrenze).
-- Wirkung einbauen: `Sim.X.faktor('milch' | 'reife' | 'bau' | 'wege' | 'preis' | 'kaese' | 'treffer' | 'heilung' | 'wand' | 'schaden')` malnehmen bzw. `Sim.X.plus('cows' | 'comfort' | 'haupt' | 'gewitter')` addieren.
+- Wirkung einbauen: `Sim.X.faktor('milch' | 'reife' | 'bau' | 'wege' | 'preis' | 'kaese' | 'treffer' | 'heilung' | 'wand' | 'schaden' | 'erz' | 'grubenholz' | 'schmiede' | 'unglueck')` malnehmen bzw. `Sim.X.plus('cows' | 'comfort' | 'haupt' | 'gewitter' | 'silber' | 'gold')` addieren.
   Heu, Brennholz, Verderb und Berggefahr stecken schon in `Sim.diff('hay' | 'heat' | 'spoil' | 'berg')`; mehr Kühe und Wohnlichkeit in `Sim.prop`.
-- Neue Forschung = ein Eintrag in `liste` (freier Platz `reihe`/`spalte`), ihr Schlüssel in `FAKTOR`, `DIFF` oder `PLUS`, dazu Symbol (`BILD`) und Wortlaut (`EFF`) in der Ansicht. Ein Zweig hat 16 Ränge, alle zusammen doppelt so viele wie `max` – `forschung.test.mjs` prüft das.
+- Neue Forschung = ein Eintrag in `liste` (freier Platz `reihe`/`spalte`), ihr Schlüssel in `FAKTOR`, `DIFF` oder `PLUS`, dazu Symbol (`BILD`) und Wortlaut (`EFF`) in der Ansicht. Ein Zweig hat 16 Ränge (vier Zweige: 64), vergeben werden höchstens `max` – `forschung.test.mjs` prüft das.
 - Verkaufspreise immer über `Sim.priceNow` / `Sim.sellValue` bzw. `Sim.X.preis(ware)` lesen, nicht aus `S.trader.prices` – sonst fehlen Marktrecht und Siegel.
 - `BUILDINGS.x.single = true`: als Einbau nur einmal möglich. Bus: `forschung:start (id)`, `forschung:done (id, rang)`, `forschung:reset (zweig | null, anzahl)`.
+
+## Bergwerk und Schmiede – `Sim.bergwerk` (`2p_bergwerk.js`, Ansicht `6w_bergwerk_view.js`)
+
+Nur im Endlosspiel und erst mit der Forschung `schuerf`; Standort über `Sim.stein.site` (Geröll oder Felsblöcke, keine Lesesteine). Daten in `BALANCE.bergwerk`.
+- Neue Waren `erz`, `glocke`, `silber`, `gold` erscheinen erst, wenn ein Bergwerk oder eine Schmiede steht (`RES.x.when`), und erst dann nennt der Händler einen Preis (`RES.x.markt(S)`; ohne `markt` hat jede Ware aus `BALANCE.prices` immer einen). `BALANCE.satt` bremst den Verkauf.
+- Zustand je Bergwerk in `b.bw`: `ader` (Stück bis zur Erschöpfung), `tiefe` (vorgetriebene Strecken), `vor` (laufender Vortrieb), `un` (Unglück). `S.bergregal` zählt Silber und Gold für die Abgabe.
+- `info(b)` für Anzeigen, `vortrieb(id)`, `ware(id, 'eisen' | 'glocke')`, `unglueck(id, 'einsturz' | 'wasser' | 'wetter')` löst ein Unglück direkt aus (Tests, Bilder). Zufällig geschieht es nur, wenn Zufallsereignisse an sind.
+- Wer im Stollen ist, trägt `drin` am Planschritt (`Sim.imHaus`) und wird nicht gezeichnet. Bus: `bergwerk:unglueck (b, art, opfer)`, `bergwerk:gerettet (b, a)`, `bergwerk:taub (b)`, `bergwerk:vortrieb (b, tiefe)`.
 
 ## Ausbaustufen und Einbauten – `Sim.ausbau` (`29_einbauten.js`), Kern `Sim.prop/upgrade/addAnnex`
 

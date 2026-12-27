@@ -1,9 +1,9 @@
 // ---------------------------------------------------------------------------
-// FORSCHUNG (Logik) – die Schreibstube und drei Zweige mit Rängen, Synergien und einem Höchstmaß: Wer alles will, muss sich entscheiden.
+// FORSCHUNG (Logik) – die Schreibstube und vier Zweige mit Rängen, Synergien und einem Höchstmaß: Wer alles will, muss sich entscheiden.
 // Nur im Endlosspiel. In Missionen, im Tutorial und im Titelbild sind alle Wirkungen neutral (Faktor 1, Zuschlag 0).
 //
 // Regeln
-//   · Höchstens BALANCE.forschung.max Ränge zusammen (der volle Baum hätte doppelt so viele).
+//   · Höchstens BALANCE.forschung.max Ränge zusammen (alle vier Zweige zusammen haben 64).
 //   · Je tiefer eine Forschung steht (reihe 1…4), desto mehr Ränge braucht es vorher im selben Zweig (BALANCE.forschung.tore).
 //   · Ein Rang kostet Taler, Waren und Arbeitszeit in der Schreibstube; geforscht wird immer nur an einer Sache.
 //   · Synergien: Ränge der einen Forschung stärken eine andere (syn) – aber nur, wenn diese selbst schon einen Rang hat. cap begrenzt die Summe.
@@ -19,8 +19,8 @@
 //   start(id) / abbrechen() beginnen · abbrechen (Taler und Waren kommen zurück)
 //   verlernen(zweig?)       Ränge eines Zweigs (ohne Angabe: alle) freigeben; gebuehr(zweig?) = Kosten in Talern; verlernBlock(zweig?) = Grund
 //   lauf()                  { id, rest, all, ruht } | null
-//   faktor(key)             Faktor für die Spiellogik (milch, reife, bau, wege, preis, kaese, treffer, heilung, wand, schaden)
-//   plus(key)               Zuschlag (cows, comfort, haupt, gewitter)
+//   faktor(key)             Faktor für die Spiellogik (milch, reife, bau, wege, preis, kaese, treffer, heilung, wand, schaden, erz, grubenholz, schmiede, unglueck)
+//   plus(key)               Zuschlag (cows, comfort, haupt, gewitter, silber, gold = Anteil in %)
 //   diff(key)               Faktor auf Sim.diff(key) (hay, heat, spoil, berg)
 // Bus: forschung:start (id) · forschung:done (id, rang) · forschung:reset (zweig | null, anzahl) · Statistik: forschung.raenge
 // ---------------------------------------------------------------------------
@@ -42,6 +42,7 @@ BALANCE.forschung = {
     stall: { name: 'Stall und Kessel', text: 'Milch, Käse und ein voller Heustock.' },
     haus:  { name: 'Haus und Handwerk', text: 'Bauen, wohnen, handeln.' },
     wehr:  { name: 'Wehr und Berg', text: 'Sicher bei Überfall, Gewitter und Steinschlag.' },
+    berg:  { name: 'Bergbau', text: 'Erz, Silber und Gold aus dem eigenen Stollen.' },
   },
   // je = Wirkung je Rang, syn = { andere Forschung: Zuschlag je deren Rang }, cap = höchste Summe, waren = Kosten des ersten Rangs, spalte = Platz im Baum
   liste: {
@@ -65,6 +66,13 @@ BALANCE.forschung = {
     apotheke:   { zweig: 'wehr', reihe: 2, spalte: 1, max: 3, je: 10, syn: { kraeuter: 2 }, cap: 36, waren: { holunder: 6 }, name: 'Hausapotheke', text: 'Salben und saubere Verbände: Verletzte kommen schneller auf die Beine.' },
     berg:       { zweig: 'wehr', reihe: 3, spalte: 1, max: 3, je: 8, syn: { wetter: 2 }, cap: 30, waren: { proviant: 10 }, name: 'Bergerfahrung', text: 'Wer den Berg lesen kann, meidet das Schlimmste: seltener Steinschlag, Lawinen und Wetterstürze.' },
     landwehr:   { zweig: 'wehr', reihe: 4, spalte: 0, max: 1, je: 18, syn: { scheibe: 2 }, cap: 24, waren: { bretter: 20, munition: 8 }, name: 'Landwehr', text: 'Gedrillt und gut gerüstet: Aufgebotene Leute nehmen weniger Schaden.' },
+
+    schuerf:    { zweig: 'berg', reihe: 1, spalte: 0, max: 3, je: 8, cap: 24, waren: { bretter: 8, proviant: 6 }, name: 'Schürfkunst', text: 'Adern lesen und Stollen setzen: Erst damit lässt sich ein Bergwerk anlegen. Jeder Rang fördert schneller.' },
+    zimmerung:  { zweig: 'berg', reihe: 1, spalte: 1, max: 3, je: 12, syn: { zimmer: 4 }, cap: 48, waren: { bretter: 12 }, name: 'Grubenzimmerung', text: 'Sauber gesetzte Stempel: Das Bergwerk braucht weniger Grubenholz.' },
+    schmied:    { zweig: 'berg', reihe: 2, spalte: 0, max: 3, je: 10, syn: { ofen: 3 }, cap: 39, waren: { bretter: 6, erz: 4 }, name: 'Schmiedekunst', text: 'Die richtige Glut zur richtigen Zeit: Die Schmiede arbeitet schneller.' },
+    wetterf:    { zweig: 'berg', reihe: 2, spalte: 1, max: 3, je: 14, syn: { zimmerung: 2, wetter: 3 }, cap: 55, waren: { bretter: 10, erz: 3 }, name: 'Wetterführung', text: 'Frische Luft und trockene Sohlen: Im Stollen geschieht seltener ein Unglück.' },
+    silber:     { zweig: 'berg', reihe: 3, spalte: 0, max: 3, je: 4, syn: { schuerf: 1 }, cap: 15, waren: { erz: 10 }, name: 'Silbergang', text: 'Dem hellen Glanz nach: Unter dem Erz findet sich Silber.' },
+    gold:       { zweig: 'berg', reihe: 4, spalte: 0, max: 1, je: 3, syn: { silber: 1 }, cap: 6, waren: { erz: 10, silber: 5 }, name: 'Goldader', text: 'Die Sage vom goldenen Stein ist wahr: Ab und zu kommt Gold ans Licht.' },
   },
 };
 
@@ -88,9 +96,10 @@ BALANCE.forschung = {
   const w = id => aktiv() ? wert(id) : 0;
   const mehr = id => 1 + w(id) / 100, weniger = id => 1 - w(id) / 100;
   const FAKTOR = { milch: () => mehr('kraeuter'), reife: () => mehr('keller'), bau: () => mehr('zimmer'), wege: () => mehr('wege'), preis: () => mehr('markt'), kaese: () => mehr('siegel'),
-    treffer: () => mehr('scheibe'), heilung: () => mehr('apotheke'), wand: () => 1 / mehr('pfosten'), schaden: () => weniger('landwehr') };
+    treffer: () => mehr('scheibe'), heilung: () => mehr('apotheke'), wand: () => 1 / mehr('pfosten'), schaden: () => weniger('landwehr'),
+    erz: () => mehr('schuerf'), grubenholz: () => weniger('zimmerung'), schmiede: () => mehr('schmied'), unglueck: () => weniger('wetterf') };
   const DIFF = { hay: () => weniger('heu'), heat: () => weniger('ofen'), spoil: () => 1 / mehr('rauch'), berg: () => weniger('berg') };
-  const PLUS = { cows: () => w('zucht'), comfort: () => w('stube'), haupt: () => w('gross'), gewitter: () => w('wetter') };
+  const PLUS = { cows: () => w('zucht'), comfort: () => w('stube'), haupt: () => w('gross'), gewitter: () => w('wetter'), silber: () => w('silber'), gold: () => w('gold') };
   const faktor = key => FAKTOR[key] ? FAKTOR[key]() : 1, diff = key => DIFF[key] ? DIFF[key]() : 1, plus = key => PLUS[key] ? PLUS[key]() : 0;
 
   // ------------------------------- Forschen --------------------------------
