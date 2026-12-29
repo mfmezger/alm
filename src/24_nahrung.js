@@ -335,8 +335,8 @@ Sim.nahrung = (() => {
       if (st.trees[k] === undefined && dist2(t.x, t.z, b.x, b.z) < 45 && !X.blocked(t.x + 1.4, t.z + 1.4) && !Terrain.isWater(t.x + 1.4, t.z + 1.4)) tree = t;
     }
     if (!tree) return dist2(a.x, a.z, d[0], d[1]) > 2.5 ? [X.go(d[0], d[1], note + 'Geht zur Jagdhütte')] : [X.anim('work', 8, note + 'Pflegt Gewehr und Gerät', { busy: b.id, fx: b.x, fz: b.z }), done];
-    const what = iced() ? 'Füttert das Wild an der Raufe' : pick(['Bessert den Hochsitz aus', 'Legt eine Salzlecke an', 'Sieht im Revier nach dem Rechten']);
-    return [X.go(tree.x + 1.4, tree.z + 1.4, note + 'Geht ins Revier'), X.anim('work', 9, note + what, { fx: tree.x, fz: tree.z }), done];
+    const revier = ['Bessert den Hochsitz aus', 'Legt eine Salzlecke an', 'Sieht im Revier nach dem Rechten'], what = iced() ? 'Füttert das Wild an der Raufe' : pick(revier);
+    return [X.go(tree.x + 1.4, tree.z + 1.4, note + 'Geht ins Revier'), X.anim('work', 9, note + what, { art: what === revier[0] ? 'hammer' : 'hand', fx: tree.x, fz: tree.z }), done];
   }
   X.ACTIONS.hege = (a, st) => {
     const b = Sim.getB(st.b); if (b) b.hege = Math.max(0, (b.hege || 0) - st.t);

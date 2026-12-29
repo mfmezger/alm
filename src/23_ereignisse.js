@@ -255,7 +255,7 @@ BALANCE.events = {
     if (!w) return [X.go(fx, fz, 'Eilt zum Feuer'), X.anim('chop', 3, 'Schlägt die Flammen aus', { fx: b.x, fz: b.z }), X.act('evDouse', { b: b.id, pow: 0.35 })];
     const plan = [];
     if (a.carry !== 'eimer') plan.push(X.go(w[0] + Math.random() - 0.5, w[1] + Math.random() * 3 - 1.5, 'Eimerkette: läuft zum Bach'), X.anim('gather', 1.2, 'Eimerkette: schöpft Wasser', { fx: w[2], fz: w[1] }), X.act('carry', { what: 'eimer' }));
-    plan.push(X.go(fx, fz, 'Eimerkette: trägt Wasser zum Feuer'), X.anim('work', 0.7, 'Eimerkette: löscht', { fx: b.x, fz: b.z }), X.act('evDouse', { b: b.id }));
+    plan.push(X.go(fx, fz, 'Eimerkette: trägt Wasser zum Feuer'), X.anim('work', 0.7, 'Eimerkette: löscht', { art: 'eimer', fx: b.x, fz: b.z }), X.act('evDouse', { b: b.id }));
     return plan;
   };
   X.ACTIONS.evDouse = (a, st) => {

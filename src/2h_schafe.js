@@ -386,7 +386,7 @@ BUILD_ORDER.push('schaeferei', 'webstube', 'unterstand');
     const dg = dogOf(b.id);
     let stray = null, bd = 1e9;
     for (const s of herd) if (s.st === 's' && !(dg && dg.tg === s.id)) { const q = dist2(s.x, s.z, a.x, a.z); if (q < bd) { bd = q; stray = s; } }
-    if (stray && fl.m !== 'pen') return [X.go(stray.sx === undefined ? stray.x : stray.sx, stray.sz === undefined ? stray.z : stray.sz, 'Sucht ein verlaufenes Schaf'), X.act('whistle'), X.anim('work', 1.5, 'Pfeift das Schaf zurück', { fx: stray.x, fz: stray.z }), X.act('sheepFetch', { sheep: stray.id })];
+    if (stray && fl.m !== 'pen') return [X.go(stray.sx === undefined ? stray.x : stray.sx, stray.sz === undefined ? stray.z : stray.sz, 'Sucht ein verlaufenes Schaf'), X.act('whistle'), X.anim('work', 1.5, 'Pfeift das Schaf zurück', { art: 'ruf', fx: stray.x, fz: stray.z }), X.act('sheepFetch', { sheep: stray.id })];
     if (shearSeason() && !winter(S) && fl.m !== 'home' && fl.m !== 'out') {
       const plan = []; let px = a.x, pz = a.z;
       for (let k = 0; k < Z.shearBatch; k++) {
@@ -846,7 +846,7 @@ BUILD_ORDER.push('schaeferei', 'webstube', 'unterstand');
       const k = stg(g), near = dist2(a.x, a.z, g.x, g.z) <= 3;
       if (!near) return k ? zumGast(a, g, 'Steigt auf, um einen Verstiegenen zu holen') : [X.go(g.x, g.z, 'Steigt auf, um einen Verstiegenen zu holen')];
       if (k && !k.halt) return [X.wait(0.5, `Ruft nach ${g.name}`)];   // der irrt noch weiter – dranbleiben
-      if (!t.s) { t.s = 1; if (k) Sim.gaeste.halt(g, ZG.rescue + 30); return [X.anim('work', ZG.rescue * (S.dogs.some(dogFit) ? 0.5 : 1), k ? `Versorgt ${g.name} und seilt an` : `Sucht ${g.name} am Berg`, { fx: g.x, fz: g.z })]; }
+      if (!t.s) { t.s = 1; if (k) Sim.gaeste.halt(g, ZG.rescue + 30); return [X.anim('work', ZG.rescue * (S.dogs.some(dogFit) ? 0.5 : 1), k ? `Versorgt ${g.name} und seilt an` : `Sucht ${g.name} am Berg`, { art: k ? 'hand' : 'ruf', fx: g.x, fz: g.z })]; }
       g.vs = 2; g.t = 0; g.mood = clamp((g.mood || 50) - 5, 0, 100);
       Sim.addStat('schafe.gerettet', 1); Bus.emit('guide:rescue', g, a);
       if (Sim.gaeste) Sim.gaeste.setReputation(Sim.gaeste.reputation() + 1);

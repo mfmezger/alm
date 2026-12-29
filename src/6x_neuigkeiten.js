@@ -9,6 +9,7 @@ const Neuigkeiten = (() => {
   const LISTE = [
     { d: '2026-12-29', punkte: [
       ['kaese', 'Rühren im Kessel', 'Vroni und die Sirupkocher stehen jetzt wirklich am Kessel und rühren darin. Der Dampf zieht durch einen Rauchfang ab, und der Käselaib liegt auf den Händen.'],
+      ['pop', 'Kein Wedeln mehr', 'Der Wirt und alle anderen schwenken bei der Arbeit keinen Stecken mehr durch die Luft. Sie hämmern, misten, ziehen oder werkeln mit den Händen.'],
       ['fo_weg', 'Über die Brücke', 'Alle gehen über den Belag statt durch den Bach, auch die Gäste, und betreten die Brücke nur an ihren Enden.'],
       ['fo_kuh', 'Kühe weichen aus', 'Kühe gehen umeinander und um den Hirten herum. Und die Knöpfe im Infofenster flackern nicht mehr.'],
     ] },

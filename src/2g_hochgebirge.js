@@ -435,7 +435,7 @@ BALANCE.berg = {
     }
     // Hirtenhund und Bergführer verkürzen die Bergung (birgt der Führer selbst, ruht sein Dienst gerade – dann zählt er hier)
     const k = (Sim.schafe && Sim.schafe.rescueFactor && Sim.S.schafe ? Sim.schafe.rescueFactor() : 1) * (a.duty.back ? K.guideRescue : 1);
-    return [X.anim('work', F.rescue * k, 'Lässt das Seil hinab und zieht', { fx: f.x, fz: f.z }), X.act('bergRescue', { fall: f.id })];
+    return [X.anim('work', F.rescue * k, 'Lässt das Seil hinab und zieht', { art: 'zug', fx: f.x, fz: f.z }), X.act('bergRescue', { fall: f.id })];
   };
   X.DUTY_END.bergung = (a, d) => { const B = st(), f = B && B.falls.find(q => q.id === d.f); if (f && f.helper === a.id) f.helper = null; };
   X.ACTIONS.bergRescue = (a, s) => {

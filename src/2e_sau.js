@@ -430,7 +430,7 @@ BUILD_ORDER.push('saustall', 'raeucherkammer');
       return [X.go(sd[0], sd[1], 'Holt Molke'), X.act('carry', { what: 'milch' }), X.go(t[0], t[1], 'Trägt Molke zum Saustall'),
         X.anim('gather', 2.5, 'Füllt den Trog', { busy: b.id, fx: b.x, fz: b.z }), X.act('sauFeed', { b: b.id })];
     }
-    if ((b.mist || 0) >= 1) return [X.go(g[0], g[1], 'Geht zum Koben'), X.anim('work', P.muckTime, 'Mistet aus', { busy: b.id, fx: b.x, fz: b.z }), X.act('sauMuck', { b: b.id })];
+    if ((b.mist || 0) >= 1) return [X.go(g[0], g[1], 'Geht zum Koben'), X.anim('work', P.muckTime, 'Mistet aus', { art: 'gabel', busy: b.id, fx: b.x, fz: b.z }), X.act('sauMuck', { b: b.id })];
     const wantIn = dusk() || s.weather.rain > 0.5 || winter(s) || b.shut;
     if (wantIn && pigs.some(p => p.st === 'out')) return [X.go(g[0], g[1], 'Treibt die Schweine in den Koben'), X.wait(2, 'Treibt die Schweine in den Koben')];
     if (!near) return [X.go(d[0] + Math.random() * 2 - 1, d[1], 'Geht zum Saustall')];
@@ -497,13 +497,13 @@ BUILD_ORDER.push('saustall', 'raeucherkammer');
     if (a.base === 'knecht' && a.look !== 'selcher') { a.look = 'selcher'; Bus.emit('agent:look', a); }
     const s = S(), d = Sim.doorOf(b), dep = X.depot(b.x, b.z), sd = dep ? Sim.doorOf(dep) : d, st = smokeState(b), far = dist2(sd[0], sd[1], d[0], d[1]) > 3;
     const walk = (to, text) => far || dist2(a.x, a.z, to[0], to[1]) > 2.5 ? [X.go(to[0], to[1], text)] : [];
-    if (st.ready) return walk(d, 'Geht zur Räucherkammer').concat([X.anim('work', 3, 'Nimmt den fertigen Speck vom Haken', { busy: b.id, fx: b.x, fz: b.z }), X.act('smokeTake', { b: b.id })]);
+    if (st.ready) return walk(d, 'Geht zur Räucherkammer').concat([X.anim('work', 3, 'Nimmt den fertigen Speck vom Haken', { art: 'hoch', busy: b.id, fx: b.x, fz: b.z }), X.act('smokeTake', { b: b.id })]);
     const free = SM.smoke - st.hams.length, meat = Math.floor(s.res.fleisch || 0);
     if ((st.raw || (free > 0 && meat >= 1)) && st.fuel < 0.5) {
       if (woodFree(s) >= 1) return walk(sd, 'Holt Holz zum Räuchern').concat([X.act('carry', { what: 'stamm' })], walk(d, 'Trägt Holz zur Räucherkammer'), [X.anim('work', 2, 'Legt Buchenscheite nach', { busy: b.id, fx: b.x, fz: b.z }), X.act('smokeFuel', { b: b.id })]);
       return walk(d, 'Geht zur Räucherkammer').concat([X.wait(3, 'Kein Holz zum Räuchern!')]);
     }
-    if (free > 0 && meat >= 1) return walk(sd, 'Holt Frischfleisch').concat([X.act('carry', { what: 'korb' })], walk(d, 'Trägt Fleisch zur Räucherkammer'), [X.anim('work', 4, 'Hängt Fleisch in den Rauch', { busy: b.id, fx: b.x, fz: b.z }), X.act('smokeHang', { b: b.id })]);
+    if (free > 0 && meat >= 1) return walk(sd, 'Holt Frischfleisch').concat([X.act('carry', { what: 'korb' })], walk(d, 'Trägt Fleisch zur Räucherkammer'), [X.anim('work', 4, 'Hängt Fleisch in den Rauch', { art: 'hoch', busy: b.id, fx: b.x, fz: b.z }), X.act('smokeHang', { b: b.id })]);
     if (X.gewitter() && dist2(a.x, a.z, d[0], d[1]) <= 2.5) return [X.wait(3, st.paused === 'wind' ? 'Glut abgedeckt – wartet, bis der Wind nachlässt' : st.raw ? 'Hütet die Glut' : 'Wartet auf Frischfleisch')];
     return walk(d, 'Geht zur Räucherkammer').concat([X.wait(3, st.paused === 'wind' ? 'Glut abgedeckt – wartet, bis der Wind nachlässt' : st.raw ? 'Hütet die Glut' : 'Wartet auf Frischfleisch')]);
   };

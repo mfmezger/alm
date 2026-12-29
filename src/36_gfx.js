@@ -315,6 +315,10 @@ const Gfx = (() => {
     const k = h.root.scale.x;
     return { x, z, hd: Math.atan2(p.kx - p.x, p.kz - p.z), sud: o ? { y: (o.y0 + p.y - h.root.position.y) / k, z: dist2(p.kx, p.kz, p.x, p.z) / k } : null };
   }
+  // Was tut, wer „arbeitet“? Ein Schritt nennt es selbst (art, siehe Characters.animate) oder sein Geräusch verrät es; sonst werkeln die Hände. Einen Stock gibt es nur am Kessel.
+  const GRIFF = {}; for (const k of ['hand', 'hammer', 'gabel', 'hoch', 'zug', 'eimer', 'ruf']) GRIFF[k] = { art: k };
+  const KLOPFT = { chop: 1, meissel: 1, amboss: 1, pickel: 1 };
+  const handgriff = st => GRIFF[st && st.art] || (st && KLOPFT[st.snd] ? GRIFF.hammer : GRIFF.hand);
   let tintBushes = null, bushSeason = 'sommer';
   function updateEntities(S, dt, night) {
     if (tintBushes && S.season !== bushSeason && SEASONS[S.season]) tintBushes(S.season);
@@ -349,7 +353,7 @@ const Gfx = (() => {
       if (!h.root.visible) { h.rk = 0; continue; }
       const kz = amKessel(h, a, dt);
       place(h.root, kz ? kz.x : a.x, kz ? kz.z : a.z, kz ? kz.hd : a.hd, dt);
-      Models.animateHuman(h, kz && kz.geht ? (a.carry ? 'carry' : 'walk') : a.anim, dt, a.carry, S.workSpeed, kz && kz.sud);
+      Models.animateHuman(h, kz && kz.geht ? (a.carry ? 'carry' : 'walk') : a.anim, dt, a.carry, S.workSpeed, (kz && kz.sud) || (a.anim === 'work' ? handgriff(a.plan[0]) : null));
       if (a.anim === 'walk' || a.anim === 'carry') { h.tr -= dt; if (h.tr <= 0) { h.tr = 0.45; GfxWorld.trample(a.x, a.z); } }
       if (a.anim === 'chop' && (h.t * 1.05) % 1 > 0.7 && (h.t * 1.05) % 1 < 0.7 + dt * 1.2) { const st = a.plan[0]; if (st && st.fx !== undefined) chips(st.fx, Terrain.h(st.fx, st.fz) + 1, st.fz); }
     }

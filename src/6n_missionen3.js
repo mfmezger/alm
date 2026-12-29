@@ -71,7 +71,7 @@ Bus.on('agent:hurt', a => { const S = Sim.S, m = S && MISSIONS[S.mission]; if (a
       const g = at(b, 0, 1.3), st = X.depot(b.x, b.z), sd = st ? Sim.doorOf(st) : hd;
       return [X.go(g[0], g[1], 'Geht zum Hühnerstall'), X.anim('gather', 2.5, 'Sammelt Eier ein', { fx: b.x, fz: b.z, snd: 'rustle' }), X.act('eggsTake', { stall: b.id }), X.go(sd[0], sd[1], 'Trägt die Eier heim')];
     }
-    if (feuer) tun.push(() => { const p = [feuer.x + 2.4, feuer.z + 1.2]; return [X.go(p[0], p[1], 'Geht zur Feuerstelle'), X.anim('work', 7, feuer.lit === true ? 'Schürt das Feuer' : 'Richtet Holz fürs Feuer her', { fx: feuer.x, fz: feuer.z })]; });
+    if (feuer) tun.push(() => { const p = [feuer.x + 2.4, feuer.z + 1.2]; return [X.go(p[0], p[1], 'Geht zur Feuerstelle'), X.anim('work', 7, feuer.lit === true ? 'Schürt das Feuer' : 'Richtet Holz fürs Feuer her', { art: feuer.lit === true ? 'gabel' : 'hand', fx: feuer.x, fz: feuer.z })]; });
     const pferch = done('schaeferei')[0];
     if (pferch) tun.push(() => { const p = at(pferch, 2.5, 1.6); return [X.go(p[0], p[1], 'Geht zum Pferch'), X.anim('idle', 9, 'Schaut nach den Lämmern im Pferch', { fx: pferch.x, fz: pferch.z })]; });
     const wirt = done('wirtshaus')[0];
