@@ -137,8 +137,10 @@ const Game = (() => {
   }
 
   // --------------------------- Abschluss-Sequenz ---------------------------
+  let outroT = [];   // Klänge, die im Abspann noch kommen
+  function skipOutro() { if (state !== 'cine' || !Cam.cine) return; Cam.cine.t = Cam.cine.dur; outroT.forEach(clearTimeout); outroT = []; }   // springt ans Ende der Fahrt, das nächste Bild zeigt den Sieg
   function outro(fast) {   // fast === true (Entwicklermenü): ohne Kamerafahrt gleich zum Sieg-Bildschirm
-    state = 'cine'; cancelPlacing(); UI.select(null); UI.cinematic(true); speed = 1;
+    state = 'cine'; cancelPlacing(); UI.select(null); UI.cinematic(true, fast === true ? null : skipOutro); speed = 1;
     const S = Sim.S; S.celebrate = true; Sim.setWeather('clear'); S.frozenClock = true;
     const fwd = ((20.2 - S.clock) % 24 + 24) % 24; clockTween = { to: 20.2, dir: fwd <= 15 ? 1 : -1 };
     const M = MISSIONS[S.mission] || MISSIONS.tutorial;
@@ -153,12 +155,12 @@ const Game = (() => {
       { x: cx, z: cz, dist: 84, az: a + 4.3, pitch: 0.24 },
       { x: cx, z: cz - 4, dist: 118, az: a + 5.0, pitch: 0.3 },
     ], onDone: () => {
-      Cam.orbit = { speed: 0.03, pitch: 0.3 }; Cam.taz = Cam.az;
+      UI.cinematic(true); Cam.orbit = { speed: 0.03, pitch: 0.3 }; Cam.taz = Cam.az;
       const n = nextMission(M.id);
       UI.victory(M.victory, M.victory.stats ? M.victory.stats(S) : [['bergkaese', Sim.stat('sold.bergkaese'), 'Laibe Bergkäse verkauft'], ['sirup', Sim.stat('sold.sirup'), 'Flaschen Sirup verkauft'], ['taler', Math.floor(S.res.taler), 'Taler in der Kasse'], ['pop', S.day, 'Tage auf der Alm']], n && n.title);
     } };
     Cam.dofBoost = 0.12; Cam.tlift = 7;
-    setTimeout(() => Sound.play('fanfare'), 600); if (fast === true) return; setTimeout(() => Sound.play('yodel'), 5200); setTimeout(() => Sound.play('chapel'), 14000);
+    setTimeout(() => Sound.play('fanfare'), 600); if (fast === true) return; outroT = [setTimeout(() => Sound.play('yodel'), 5200), setTimeout(() => Sound.play('chapel'), 14000)];
   }
   // Die auf id folgende, bereits vorhandene Mission derselben Kampagne
   function nextMission(id) {
@@ -276,6 +278,7 @@ const Game = (() => {
     window.addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT') return;
       const k = e.key.toLowerCase(); keys.add(k); startAudio();
+      if (state === 'cine' && Cam.cine && (k === 'escape' || k === ' ' || k === 'enter')) { e.preventDefault(); if (!e.repeat) skipOutro(); return; }
       if (k === ' ') { e.preventDefault(); if (UI.dialogOpen()) UI.nextDialog(); else if (state === 'game' && !UI.modal) setSpeed(speed ? 0 : (lastSpeed || 1)); }
       if (k === 'enter' && UI.dialogOpen()) UI.nextDialog();
       if (state !== 'game') return;

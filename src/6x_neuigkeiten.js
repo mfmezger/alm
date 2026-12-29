@@ -8,6 +8,8 @@ const Neuigkeiten = (() => {
   // d = Tag der Veröffentlichung, punkte = [Symbol, Titel, Text]
   const LISTE = [
     { d: '2026-12-29', punkte: [
+      ['neu_pause', 'Abspann überspringen', 'Die Kamerafahrt am Ende einer Mission lässt sich überspringen: mit dem Knopf unten rechts, Esc, Leertaste oder Enter.'],
+      ['fo_weg', 'Leiserer Bach', 'Der Bach rauscht nur noch halb so laut und übertönt die anderen Geräusche nicht mehr.'],
       ['kaese', 'Rühren im Kessel', 'Vroni und die Sirupkocher stehen jetzt wirklich am Kessel und rühren darin. Der Dampf zieht durch einen Rauchfang ab, und der Käselaib liegt auf den Händen.'],
       ['pop', 'Kein Wedeln mehr', 'Der Wirt und alle anderen schwenken bei der Arbeit keinen Stecken mehr durch die Luft. Sie hämmern, misten, ziehen oder werkeln mit den Händen.'],
       ['fo_weg', 'Über die Brücke', 'Alle gehen über den Belag statt durch den Bach, auch die Gäste, und betreten die Brücke nur an ihren Enden.'],

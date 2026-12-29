@@ -34,7 +34,7 @@ const Sound = (() => {
     fest = ctx.createGain(); fest.gain.value = 0; fest.connect(music); const fr = ctx.createGain(); fr.gain.value = 0.3; fest.connect(fr); fr.connect(rev);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate); const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const loop = (type, freq, q, to) => { const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = ctx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(to); s.start(0, Math.random() * 2); return { f, g }; };
-    wind = loop('bandpass', 420, 0.6, amb); stream = loop('bandpass', 1500, 0.7, amb); rain = loop('highpass', 1800, 0.4, amb);
+    wind = loop('bandpass', 420, 0.6, amb); stream = loop('bandpass', 1100, 0.7, amb); rain = loop('highpass', 1800, 0.4, amb);
     applyVolume(); unlock();
   }
   function applyVolume() { if (!ctx) return; master.gain.value = vol.master; music.gain.value = vol.music * (IS_TOUCH ? 1.7 : 0.9);   /* kleine Handylautsprecher geben die leise Musik sonst kaum wieder */ sfx.gain.value = vol.sfx; amb.gain.value = vol.sfx; }
@@ -218,7 +218,7 @@ const Sound = (() => {
     wind.g.gain.setTargetAtTime(0.05 + w.wind * 0.07 + Math.sin(t * 0.31) * 0.02 + Math.sin(t * 0.13) * 0.02, t, 0.5);
     wind.f.frequency.setTargetAtTime(330 + w.wind * 160 + Math.sin(t * 0.21) * 90, t, 0.6);
     const sd = Math.abs(cam.x - Terrain.streamNear(cam.x, cam.z).x(cam.z));
-    stream.g.gain.setTargetAtTime(0.16 * clamp(1 - sd / 75, 0, 1) ** 2 * zoom, t, 0.4);
+    stream.g.gain.setTargetAtTime(0.07 * clamp(1 - sd / 75, 0, 1) ** 2 * zoom, t, 0.4);
     rain.g.gain.setTargetAtTime(w.rain * 0.3, t, 0.5);
     // Festmusik: laut am Tanzboden, fern davon leise (near rechnet den Abstand der Kamera mit ein)
     fGain = band.on && band.instr && band.instr.length ? near(band.x, band.z, 170) * (band.muffled ? 0.5 : 1) : 0; festLoud = fGain > 0.1;

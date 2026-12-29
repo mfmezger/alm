@@ -146,7 +146,7 @@ const UI = (() => {
       </div>
       <div id="floaters"></div>
       <div id="arrow" class="hidden"><svg viewBox="0 0 40 48"><path d="M20 46 L4 22 H14 V2 H26 V22 H36 Z" fill="#f2c94c" stroke="#5a3a0a" stroke-width="3" stroke-linejoin="round"/></svg></div>
-      <div id="letterbox"><i></i><i></i></div>
+      <div id="letterbox"><i></i><i></i><button class="btn hidden" id="cine-skip">Überspringen ▸</button></div>
       <div id="menu" class="hidden"></div>
       <div id="modal" class="hidden"><div id="modal-box" class="wood panel"></div></div>`;
 
@@ -696,7 +696,8 @@ const UI = (() => {
     openModal('confirm', `<h2>${esc(title)}</h2><p style="text-align:center;line-height:1.45">${esc(text)}</p><button class="btn gold wide" data-c="ok">${esc(ok || 'Verstanden')}</button>`);
     $('#modal-box').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { click(); closeModal(); if (onOk) onOk(); } };
   }
-  function cinematic(on) { document.body.classList.toggle('cine', on); }
+  // onSkip: Knopf „Überspringen“ zeigen (Abspann); ohne verschwindet er
+  function cinematic(on, onSkip) { document.body.classList.toggle('cine', on); const b = $('#cine-skip'); show('#cine-skip', !!(on && onSkip)); b.onclick = on && onSkip ? () => { click(); onSkip(); } : null; if (!onSkip) b.blur(); }
 
   // ------------------------------ Aktualisieren ----------------------------
   let lastSpeed = -1, lastWx = '', slow = 0;
