@@ -293,6 +293,9 @@ const Game = (() => {
     window.addEventListener('orientationchange', () => setTimeout(() => window.dispatchEvent(new Event('resize')), 300));
     if (window.visualViewport) window.visualViewport.addEventListener('resize', () => window.dispatchEvent(new Event('resize')));
     document.addEventListener('gesturestart', e => e.preventDefault());
+    // Zoomgeste auf dem Trackpad (kommt als Rad mit ctrlKey): Über Menü und Fenstern vergrößerte sie sonst die ganze Seite, Titel und Karten ragten aus dem Bild.
+    // Ist die Seite doch einmal vergrößert, bleibt der Weg zurück offen. Strg/⌘ und +/− gehen weiterhin.
+    window.addEventListener('wheel', e => { if (e.ctrlKey && !(e.deltaY > 0 && window.visualViewport && window.visualViewport.scale > 1.01)) e.preventDefault(); }, { passive: false, capture: true });
     const layout = () => { Gfx.resize(innerWidth, innerHeight); const tb = document.getElementById('topbar'); document.documentElement.style.setProperty('--top', ((tb && tb.offsetHeight) || 50) + 16 + 'px'); };
     window.addEventListener('resize', layout); setInterval(layout.bind(null), 1500);
     // touchend/click/pointerup sind auf Mobilgeräten die Gesten, die Ton freigeben – pointerdown allein reicht dort nicht
