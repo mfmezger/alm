@@ -1,12 +1,12 @@
 // ---------------------------------------------------------------------------
 // AUDIO: alles prozedural mit der Web Audio API – Wind, Bach, Regen, Vögel,
-// Kuhglocken, Donner, ferner Jodler, Ländler-Melodie und Oberflächentöne.
-// Festmusik (Polka, Boarischer, Zwiefacher) für das Gaudi-Modul: Sound.setBand({ on, instr, x, z }) – siehe „Festmusik“ unten.
+// Kuhglocken, Donner, ferner Jodler, Hintergrundmusik (Ländler, Abendweise) und Oberflächentöne.
+// Festmusik (Polka, Boarischer, Zwiefacher, Marsch, Walzer) für das Gaudi-Modul: Sound.setBand({ on, instr, x, z }) – siehe „Festmusik“ unten.
 // ---------------------------------------------------------------------------
 const Sound = (() => {
   let ctx = null, master, sfx, amb, music, rev, noiseBuf, fest;
   let wind, stream, rain, vol = { master: 0.8, music: 0.6, sfx: 0.8 };
-  let birdT = 3, yodelT = 40, mooT = 15, musicOn = false, nextBar = 0, bar = 0, musicPause = 0, listener = { x: 0, z: 0, dist: 60 };
+  let birdT = 3, yodelT = 40, mooT = 15, musicOn = false, nextBar = 0, bar = 0, song = 0, musicPause = 0, listener = { x: 0, z: 0, dist: 60 };
 
   // Mobile Browser geben Ton erst nach einer echten Berührung frei (touchend/click – pointerdown zählt dort nicht) und
   // halten ihn nach Anrufen oder App-Wechseln an (iOS: Zustand „interrupted“). unlock() wird deshalb bei jeder Geste aufgerufen.
@@ -114,18 +114,32 @@ const Sound = (() => {
   function playAt(name, x, z, range, extra) { const k = near(x, z, range); if (k > 0.02) play(name, k, extra); }
 
   // ------------------------------ Volksmusik -------------------------------
-  // Ruhiger Ländler in G-Dur (3/4): Melodie in Terzen (Harmonika), Bass und Nachschlag (Zither)
-  const CH = { G: [43, [59, 62, 67]], D: [38, [57, 60, 66]], C: [36, [55, 60, 64]], D2: [42, [57, 60, 62]] };
-  const SONG = [
+  // Akkorde: [Bass, [Begleitung]] – Moll klein geschrieben, sonst hält der Build die Namen für Texte zum Übersetzen
+  // Hintergrundmusik im 3/4-Takt, die Stücke wechseln sich ab: Melodie in Terzen (Harmonika), Bass und Nachschlag (Zither)
+  const CH = { G: [43, [59, 62, 67]], D: [38, [57, 60, 66]], C: [36, [55, 60, 64]], D2: [42, [57, 60, 62]], em: [40, [59, 64, 67]], am: [45, [57, 60, 64]], H7: [35, [57, 63, 66]] };
+  // zither(Takt) = true: Die Zither führt die Melodie, sonst die Harmonika
+  const SONGS = [
+    // Ruhiger Ländler in G-Dur
+    { bpm: 100, zither: b => b >= 16, bars: [
     ['G', [[67, .5], [71, .5], [74, 1], [79, 1]]], ['G', [[83, 1.5], [79, .5], [74, 1]]], ['D', [[69, .5], [72, .5], [78, 1], [81, 1]]], ['D', [[81, 1.5], [78, .5], [72, 1]]],
     ['D', [[74, .5], [78, .5], [81, 1], [84, 1]]], ['D2', [[84, 1], [81, 1], [78, 1]]], ['G', [[79, .5], [83, .5], [86, 1], [83, 1]]], ['G', [[79, 2], [0, 1]]],
     ['G', [[67, .5], [71, .5], [74, 1], [79, 1]]], ['G', [[83, 1.5], [79, .5], [74, 1]]], ['C', [[76, .5], [79, .5], [84, 1], [88, 1]]], ['C', [[88, 1.5], [84, .5], [79, 1]]],
     ['D', [[86, 1], [84, .5], [81, .5], [78, 1]]], ['D2', [[74, .5], [78, .5], [81, 1], [78, 1]]], ['G', [[79, 1], [74, 1], [71, 1]]], ['G', [[67, 2], [0, 1]]],
     ['C', [[76, 1], [79, 1], [84, 1]]], ['C', [[83, .5], [84, .5], [88, 1], [84, 1]]], ['G', [[74, 1], [79, 1], [83, 1]]], ['G', [[81, .5], [83, .5], [86, 1], [83, 1]]],
-    ['D', [[81, 1], [78, 1], [74, 1]]], ['D2', [[72, .5], [74, .5], [78, 1], [81, 1]]], ['G', [[79, 1.5], [83, .5], [86, 1]]], ['G', [[79, 2], [0, 1]]],
+    ['D', [[81, 1], [78, 1], [74, 1]]], ['D2', [[72, .5], [74, .5], [78, 1], [81, 1]]], ['G', [[79, 1.5], [83, .5], [86, 1]]], ['G', [[79, 2], [0, 1]]]] },
+    // Langsame Abendweise in e-Moll
+    { bpm: 76, zither: b => b < 16, bars: [
+      ['em', [[71, 1], [76, 1], [79, 1]]], ['em', [[78, 1.5], [76, .5], [71, 1]]], ['am', [[72, 1], [76, 1], [81, 1]]], ['em', [[79, 2], [0, 1]]],
+      ['C', [[84, 1.5], [83, .5], [79, 1]]], ['G', [[83, 1], [79, 1], [74, 1]]], ['H7', [[75, 1], [78, 1], [81, 1]]], ['H7', [[78, 2], [0, 1]]],
+      ['em', [[71, 1], [76, 1], [79, 1]]], ['em', [[78, 1.5], [76, .5], [71, 1]]], ['am', [[72, 1], [76, 1], [84, 1]]], ['G', [[83, 2], [0, 1]]],
+      ['am', [[81, 1.5], [79, .5], [76, 1]]], ['H7', [[78, 1], [75, 1], [71, 1]]], ['em', [[76, 3]]], ['em', [[76, 2], [0, 1]]],
+      ['G', [[79, 1], [83, 1], [86, 1]]], ['D', [[84, 1], [81, 1], [78, 1]]], ['C', [[79, 1], [84, 1], [88, 1]]], ['G', [[86, 1.5], [83, .5], [79, 1]]],
+      ['am', [[81, 1], [84, 1], [81, 1]]], ['em', [[83, 1], [79, 1], [76, 1]]], ['H7', [[78, 1], [81, .5], [78, .5], [75, 1]]], ['em', [[76, 3]]]] },
   ];
   const SCALE = [0, 2, 4, 5, 7, 9, 11];   // G-Dur relativ zu G
-  function thirdBelow(m) { const rel = ((m - 67) % 12 + 12) % 12, oct = Math.floor((m - 67) / 12), i = SCALE.indexOf(rel); if (i < 0) return m - 3; const j = i - 2; return 67 + oct * 12 + (j < 0 ? SCALE[j + 7] - 12 : SCALE[j]); }
+  // Terz unter der Melodie; über H7 (e-Moll, mit Leitton Dis) stattdessen der nächste passende Akkordton
+  const H7_BELOW = { 3: 4, 6: 3, 9: 3, 11: 5 };
+  function thirdBelow(m, ch) { if (ch === 'H7' && H7_BELOW[m % 12]) return m - H7_BELOW[m % 12]; const rel = ((m - 67) % 12 + 12) % 12, oct = Math.floor((m - 67) / 12), i = SCALE.indexOf(rel); if (i < 0) return m - 3; const j = i - 2; return 67 + oct * 12 + (j < 0 ? SCALE[j + 7] - 12 : SCALE[j]); }
   function accordion(m, t, dur, peak, dest) {
     const g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2100; f.Q.value = 0.6;
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.045); g.gain.setValueAtTime(peak * 0.85, t + dur * 0.8); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.06);
@@ -135,23 +149,24 @@ const Sound = (() => {
   function pluck(m, t, peak, dur = 0.5, dest) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = mtof(m); env(g, t, 0.004, dur, peak); o.connect(g); if (dest) g.connect(dest); else { g.connect(music); g.connect(rev); } o.start(t); o.stop(t + dur + 0.1); const o2 = ctx.createOscillator(), g2 = ctx.createGain(); o2.type = 'sine'; o2.frequency.value = mtof(m) * 2; env(g2, t, 0.003, dur * 0.4, peak * 0.4); o2.connect(g2); g2.connect(dest || music); o2.start(t); o2.stop(t + dur); }
   function scheduleMusic() {
     if (!musicOn || !ctx || festLoud) return;   // spielt am Tanzboden die Kapelle, schweigt der Ländler
-    const beat = 60 / 100, t = now();
+    const t = now();
     if (nextBar < t) nextBar = t + 0.15;
     while (nextBar < t + 0.6) {
+      const P = SONGS[song], beat = 60 / P.bpm;
       if (musicPause > 0) { musicPause--; nextBar += beat * 3; continue; }
-      const [ch, mel] = SONG[bar], c = CH[ch], soft = bar >= 16;
+      const [ch, mel] = P.bars[bar], c = CH[ch], soft = P.zither(bar);
       pluck(c[0] + 12, nextBar, 0.2, 0.7); tone('sine', mtof(c[0]), nextBar, 0.01, 0.6, 0.16, music);
       for (const b of [1, 2]) for (const n of c[1]) pluck(n, nextBar + b * beat, 0.05, 0.3);
       let bt = 0;
-      for (const [m, d] of mel) { if (m) { const tt = nextBar + bt * beat, du = d * beat * 0.92; if (soft) { pluck(m, tt, 0.13, du + 0.4); pluck(thirdBelow(m), tt, 0.07, du + 0.3); } else { accordion(m, tt, du, 0.035); accordion(thirdBelow(m), tt, du, 0.022); } } bt += d; }
+      for (const [m, d] of mel) { if (m) { const tt = nextBar + bt * beat, du = d * beat * 0.92; if (soft) { pluck(m, tt, 0.13, du + 0.4); pluck(thirdBelow(m, ch), tt, 0.07, du + 0.3); } else { accordion(m, tt, du, 0.035); accordion(thirdBelow(m, ch), tt, du, 0.022); } } bt += d; }
       nextBar += beat * 3; bar++;
-      if (bar >= SONG.length) { bar = 0; musicPause = 10; }
+      if (bar >= P.bars.length) { bar = 0; song = (song + 1) % SONGS.length; musicPause = 10; }
     }
   }
-  function setMusic(on) { musicOn = on; if (on) { bar = 0; musicPause = 1; nextBar = 0; } }
+  function setMusic(on, piece = 0) { musicOn = on; if (on) { song = piece % SONGS.length; bar = 0; musicPause = 1; nextBar = 0; } }
 
   // ------------------------------- Festmusik -------------------------------
-  // Spielt am Tanzboden eine Kapelle (2f_gaudi.js), erklingt statt des Ländlers Tanzmusik: Polka, Boarischer und Zwiefacher im Wechsel.
+  // Spielt am Tanzboden eine Kapelle (2f_gaudi.js), erklingt statt der Hintergrundmusik Tanzmusik: Polka, Boarischer, Zwiefacher, Marsch und Walzer im Wechsel.
   // Besetzung = die Instrumente, die gerade gespielt werden (band.instr): Die Ziehharmonika führt die Melodie (ab drei Spielern in Terzen),
   // sonst Klarinette, Hackbrett oder der Gstanzlsänger; die Tuba gibt den Bass, Harmonika oder Hackbrett den Nachschlag. Eine einzelne
   // Ziehharmonika klingt dünn, die volle Kapelle satt. Laut ist es nahe am Tanzboden (band.x/z), fern davon verklingt die Musik.
@@ -168,6 +183,20 @@ const Sound = (() => {
     { name: 'Zwiefacher', bpm: 152, bass: [0], chord: [1, 2], bars: [
       ['G', 3, [[79, 1], [83, 1], [86, 1]]], ['G', 3, [[83, 1], [79, 2]]], ['D', 2, [[81, 1], [78, 1]]], ['D', 2, [[74, 1], [72, 1]]], ['D', 3, [[72, 1], [78, 1], [81, 1]]], ['D', 3, [[84, 1], [81, 2]]], ['G', 2, [[83, 1], [79, 1]]], ['G', 2, [[79, 2]]],
       ['C', 3, [[76, 1], [79, 1], [84, 1]]], ['C', 3, [[88, 1], [84, 2]]], ['G', 2, [[86, 1], [83, 1]]], ['G', 2, [[79, 1], [74, 1]]], ['D', 3, [[78, 1], [81, 1], [84, 1]]], ['D', 3, [[81, 1], [78, 1], [74, 1]]], ['G', 2, [[79, 1], [83, 1]]], ['G', 2, [[79, 2]]]] },
+    { name: 'Marsch', bpm: 108, bass: [0, 2], chord: [1, 3], bars: [
+      ['em', 4, [[71, 1.5], [76, .5], [76, 1], [78, 1]]], ['em', 4, [[79, 1.5], [78, .5], [76, 2]]], ['am', 4, [[72, 1.5], [76, .5], [81, 1], [79, 1]]], ['H7', 4, [[78, 3], [0, 1]]],
+      ['em', 4, [[71, 1.5], [76, .5], [79, 1], [81, 1]]], ['G', 4, [[83, 1.5], [81, .5], [79, 2]]], ['H7', 4, [[78, 1], [81, .75], [78, .25], [75, 1], [78, 1]]], ['em', 4, [[76, 3], [0, 1]]],
+      ['G', 4, [[74, 1], [79, .75], [81, .25], [83, 1], [86, 1]]], ['D', 4, [[84, 1.5], [83, .5], [81, 2]]], ['C', 4, [[79, 1], [84, .75], [83, .25], [84, 1], [88, 1]]], ['G', 4, [[86, 1.5], [83, .5], [79, 2]]],
+      ['am', 4, [[88, 1.5], [86, .5], [84, 1], [81, 1]]], ['em', 4, [[83, 1.5], [81, .5], [79, 1], [76, 1]]], ['H7', 4, [[78, 1], [81, .75], [78, .25], [75, 1], [78, 1]]], ['em', 4, [[76, 3], [0, 1]]]] },
+    { name: 'Walzer', bpm: 168, bass: [0], chord: [1, 2], bars: [
+      ['G', 3, [[83, 1.5], [84, .5], [83, 1]]], ['G', 3, [[79, 2], [74, 1]]], ['C', 3, [[76, 1], [79, 1], [84, 1]]], ['C', 3, [[88, 2], [84, 1]]],
+      ['D', 3, [[86, 1.5], [84, .5], [81, 1]]], ['D', 3, [[78, 2], [81, 1]]], ['G', 3, [[83, 1], [81, .5], [79, .5], [74, 1]]], ['G', 3, [[79, 2], [0, 1]]],
+      ['G', 3, [[83, 1.5], [84, .5], [83, 1]]], ['G', 3, [[79, 2], [74, 1]]], ['am', 3, [[81, 1], [84, 1], [88, 1]]], ['am', 3, [[88, 2], [84, 1]]],
+      ['D', 3, [[81, .5], [83, .5], [84, 1], [81, 1]]], ['D', 3, [[78, 1], [74, 1], [78, 1]]], ['G', 3, [[79, 1], [83, 1], [86, 1]]], ['G', 3, [[79, 2], [0, 1]]],
+      ['em', 3, [[88, 1], [83, 1], [79, 1]]], ['em', 3, [[76, 2], [79, 1]]], ['am', 3, [[84, 1], [81, 1], [76, 1]]], ['am', 3, [[81, 3]]],
+      ['D', 3, [[78, 1], [81, 1], [84, 1]]], ['D', 3, [[86, 2], [84, 1]]], ['G', 3, [[83, 1], [79, .5], [83, .5], [86, 1]]], ['G', 3, [[83, 2], [0, 1]]],
+      ['C', 3, [[84, 1], [88, 1], [84, 1]]], ['C', 3, [[79, 2], [76, 1]]], ['G', 3, [[79, 1], [83, 1], [79, 1]]], ['G', 3, [[74, 3]]],
+      ['D', 3, [[78, 1], [81, 1], [84, 1]]], ['D', 3, [[86, 1], [84, 1], [78, 1]]], ['G', 3, [[79, 1], [74, 1], [71, 1]]], ['G', 3, [[79, 2], [0, 1]]]] },
   ];
   let band = { on: false, instr: [], x: 0, z: 0 }, festLoud = false, fBar = 0, fNext = 0, fPiece = 0, fRep = 0, fPause = 0, fNotes = 0, fGain = 0;
   function setBand(o) { const was = band.on; band = o && o.on ? o : { on: false, instr: [], x: 0, z: 0 }; if (band.on && !was) { fBar = 0; fNext = 0; fRep = 0; fPause = 0; if (o.piece !== undefined) fPiece = o.piece; } if (!band.on) festLoud = false; }
@@ -192,13 +221,13 @@ const Sound = (() => {
         for (const [m, d] of mel) {
           if (m) {
             const tt = fNext + bt * beat, du = d * beat * 0.9;
-            if (lead === 'harmonika') { accordion(m, tt, du, 0.045, fest); if (n >= 3) accordion(thirdBelow(m), tt, du, 0.028, fest); }
+            if (lead === 'harmonika') { accordion(m, tt, du, 0.045, fest); if (n >= 3) accordion(thirdBelow(m, ch), tt, du, 0.028, fest); }
             else if (lead === 'klarinette') reed(m, tt, du, 0.07);
             else if (lead === 'hackbrett') { pluck(m, tt, 0.16, du + 0.3, fest); pluck(m - 12, tt, 0.07, du + 0.3, fest); }
             else if (lead === 'gstanzl') voice(m - 12, tt, du, 0.1);
             else brass(m - 24, tt, du, 0.3);
             fNotes++;
-            if (has('klarinette') && lead !== 'klarinette') { reed(n >= 4 ? m : thirdBelow(m) + 12, tt, du, 0.035); fNotes++; }
+            if (has('klarinette') && lead !== 'klarinette') { reed(n >= 4 ? m : thirdBelow(m, ch) + 12, tt, du, 0.035); fNotes++; }
             if (has('gstanzl') && lead !== 'gstanzl' && d >= 1) { voice(m - 12, tt, du, 0.06); fNotes++; }
             if (has('hackbrett') && lead !== 'hackbrett' && d <= 0.5 && n >= 4) { pluck(m, tt, 0.05, 0.2, fest); fNotes++; }
           }
@@ -237,7 +266,8 @@ const Sound = (() => {
   Bus.on('building:done', b => { if (Sim.S && Sim.S.t > 0.5 && !BUILDINGS[b.type].wall) playAt('produce', b.x, b.z, 200); });   // Wandstücke werden reihenweise fertig: stumm
   Bus.on('sold', () => play('coin')); Bus.on('bought', () => play('coin'));
   // FX: eigene Klänge ergänzen (Sound.FX.name = (a, b) => { … } mit Sound.kit)
-  return { init, play, playAt, update, setVolume, setMusic, get ready() { return !!ctx; }, FX,
+  // setMusic(an, Stück): 0 Ländler, 1 Abendweise; stuecke = Notendaten für die Tests
+  return { init, play, playAt, update, setVolume, setMusic, stuecke: { SONGS, FEST, CH, thirdBelow }, get ready() { return !!ctx; }, FX,
     // Festmusik: setBand({ on, instr: ['harmonika', …], x, z, muffled, piece }); festInfo() für Prüfungen; festNode = Regler (zum Messen)
     setBand, festInfo: () => ({ on: band.on, instr: (band.instr || []).slice(), piece: FEST[fPiece % FEST.length].name, bar: fBar, notes: fNotes, gain: fGain, laendler: !festLoud }), get festNode() { return fest; }, near, kit: { tone, noise, now, env, get ctx() { return ctx; }, get sfx() { return sfx; } } };
 })();

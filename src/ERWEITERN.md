@@ -347,7 +347,7 @@ Speichern/Laden, Reparaturkosten (Baukosten samt Stufen, `Sim.worth`), Almanach 
 - Kehrseite: `kater(id?)`, `setKater(v, id?)`, `moral()` → `{ faktor, wert, kater, schlendrian, gewohnt, tief }`, `setGewohnt(v)`. Das Modul drückt
   `S.workSpeed` in jedem Schritt anteilig – wer selbst an der Arbeitsleistung dreht, multipliziert ebenfalls nur.
 - Musik: `talent(a)`, `band()` (was gerade erklingt), `musicians()`, `hire(n)`; Leute aus dem Tal liegen in `S.gaudi.leut` (keine Bewohner).
-  Klang: `Sound.setBand({ on, instr, x, z })` in `50_audio.js` spielt Polka/Boarischer/Zwiefacher in der gemeldeten Besetzung, laut am Ort der Kapelle.
+  Klang: `Sound.setBand({ on, instr, x, z })` in `50_audio.js` spielt Polka/Boarischer/Zwiefacher/Marsch/Walzer in der gemeldeten Besetzung, laut am Ort der Kapelle.
 - Ruf-Stufen als Daten in `BALANCE.gaudi.stufen` (`ab`, `gaeste`, `preise`, `musi`, `festgaeste`, `frischler`); Abfrage `milestone()`.
 - Bus: `fest:plan` / `fest:aufbau` / `fest:start` / `fest:end (fest, ergebnis)` / `fest:cancel` / `fest:abbau`, `musik:on` / `musik:off`, `kater`, `ruf:stufe`.
   Statistik für Missionsziele (`type: 'stat'`): `gaudi.feste`, `gaudi.gelungen`, `gaudi.best` (höchste Bewertung), `gaudi.gaeste`, `earned.fest`,

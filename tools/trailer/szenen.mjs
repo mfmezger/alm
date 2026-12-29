@@ -189,7 +189,7 @@ export const SCENES = [
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Ton: Einsätze im Echtzeit-Durchlauf. at = Beginn jeder Szene im fertigen Film (Sekunden), total = Länge des Films.
-// k: 'music' (Ländler an/aus) · 'band' (Festmusik: Besetzung, Stück 0 Polka/1 Boarischer/2 Zwiefacher) · 'play' (Klang aus Sound.FX, a/b = Argumente)
+// k: 'music' (Ländler an/aus) · 'band' (Festmusik: Besetzung, Stück 0 Polka/1 Boarischer/2 Zwiefacher/3 Marsch/4 Walzer) · 'play' (Klang aus Sound.FX, a/b = Argumente)
 //    'weather' (Wind- und Regenrauschen) · 'lightning' (Donner über das Bus-Ereignis) · 'vol' (Lautstärken)
 export const AUDIO = (at, total) => {
   const c = [], P = (t, name, a, b) => c.push({ t, k: 'play', name, a, b }), has = id => at[id] !== undefined;
