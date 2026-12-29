@@ -183,11 +183,14 @@ const Sound = (() => {
     { name: 'Zwiefacher', bpm: 152, bass: [0], chord: [1, 2], bars: [
       ['G', 3, [[79, 1], [83, 1], [86, 1]]], ['G', 3, [[83, 1], [79, 2]]], ['D', 2, [[81, 1], [78, 1]]], ['D', 2, [[74, 1], [72, 1]]], ['D', 3, [[72, 1], [78, 1], [81, 1]]], ['D', 3, [[84, 1], [81, 2]]], ['G', 2, [[83, 1], [79, 1]]], ['G', 2, [[79, 2]]],
       ['C', 3, [[76, 1], [79, 1], [84, 1]]], ['C', 3, [[88, 1], [84, 2]]], ['G', 2, [[86, 1], [83, 1]]], ['G', 2, [[79, 1], [74, 1]]], ['D', 3, [[78, 1], [81, 1], [84, 1]]], ['D', 3, [[81, 1], [78, 1], [74, 1]]], ['G', 2, [[79, 1], [83, 1]]], ['G', 2, [[79, 2]]]] },
-    { name: 'Marsch', bpm: 108, bass: [0, 2], chord: [1, 3], bars: [
-      ['em', 4, [[71, 1.5], [76, .5], [76, 1], [78, 1]]], ['em', 4, [[79, 1.5], [78, .5], [76, 2]]], ['am', 4, [[72, 1.5], [76, .5], [81, 1], [79, 1]]], ['H7', 4, [[78, 3], [0, 1]]],
-      ['em', 4, [[71, 1.5], [76, .5], [79, 1], [81, 1]]], ['G', 4, [[83, 1.5], [81, .5], [79, 2]]], ['H7', 4, [[78, 1], [81, .75], [78, .25], [75, 1], [78, 1]]], ['em', 4, [[76, 3], [0, 1]]],
+    // wucht: Ab drei Spielern kommen Trommeln, Trompeten und Bläser im Galopp dazu; die letzten acht Takte sind der Höhepunkt
+    { name: 'Marsch', bpm: 126, wucht: true, bass: [0, 2], chord: [1, 3], bars: [
+      ['em', 4, [[71, .75], [71, .25], [76, 1.5], [76, .5], [78, 1]]], ['em', 4, [[79, 1.5], [78, .5], [76, 1], [71, 1]]], ['am', 4, [[72, .75], [72, .25], [76, 1], [81, 1], [79, 1]]], ['H7', 4, [[78, 2], [75, 1], [78, 1]]],
+      ['em', 4, [[71, .75], [71, .25], [76, 1], [79, 1], [81, 1]]], ['G', 4, [[83, 1.5], [81, .5], [79, 1], [83, 1]]], ['H7', 4, [[81, .75], [78, .25], [75, 1], [78, 1], [81, 1]]], ['em', 4, [[76, 1], [76, .5], [76, .5], [76, 2]]],
       ['G', 4, [[74, 1], [79, .75], [81, .25], [83, 1], [86, 1]]], ['D', 4, [[84, 1.5], [83, .5], [81, 2]]], ['C', 4, [[79, 1], [84, .75], [83, .25], [84, 1], [88, 1]]], ['G', 4, [[86, 1.5], [83, .5], [79, 2]]],
-      ['am', 4, [[88, 1.5], [86, .5], [84, 1], [81, 1]]], ['em', 4, [[83, 1.5], [81, .5], [79, 1], [76, 1]]], ['H7', 4, [[78, 1], [81, .75], [78, .25], [75, 1], [78, 1]]], ['em', 4, [[76, 3], [0, 1]]]] },
+      ['am', 4, [[88, 1.5], [86, .5], [84, 1], [81, 1]]], ['em', 4, [[83, 1.5], [81, .5], [79, 1], [76, 1]]], ['H7', 4, [[78, 1], [81, .75], [78, .25], [75, 1], [78, 1]]], ['em', 4, [[76, 2], [76, 1], [0, 1]]],
+      ['em', 4, [[83, 1.5], [83, .5], [88, 2]]], ['C', 4, [[84, 1], [88, .75], [86, .25], [84, 1], [79, 1]]], ['G', 4, [[83, 1.5], [81, .5], [79, 1], [83, 1]]], ['D', 4, [[81, 3], [78, 1]]],
+      ['am', 4, [[81, 1], [84, .75], [83, .25], [81, 1], [84, 1]]], ['em', 4, [[83, 1.5], [79, .5], [76, 1], [79, 1]]], ['H7', 4, [[78, .75], [78, .25], [81, 1], [78, 1], [75, 1]]], ['em', 4, [[76, 3], [0, 1]]]] },
     { name: 'Walzer', bpm: 168, bass: [0], chord: [1, 2], bars: [
       ['G', 3, [[83, 1.5], [84, .5], [83, 1]]], ['G', 3, [[79, 2], [74, 1]]], ['C', 3, [[76, 1], [79, 1], [84, 1]]], ['C', 3, [[88, 2], [84, 1]]],
       ['D', 3, [[86, 1.5], [84, .5], [81, 1]]], ['D', 3, [[78, 2], [81, 1]]], ['G', 3, [[83, 1], [81, .5], [79, .5], [74, 1]]], ['G', 3, [[79, 2], [0, 1]]],
@@ -204,6 +207,27 @@ const Sound = (() => {
   function reed(m, t, dur, peak) { const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(), l = ctx.createOscillator(), lg = ctx.createGain(); o.type = 'square'; o.frequency.value = mtof(m); f.type = 'lowpass'; f.frequency.value = 1700; f.Q.value = 1.2; l.frequency.value = 5.5; lg.gain.value = 3; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.03); g.gain.setValueAtTime(peak * 0.8, t + dur * 0.75); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.04); o.connect(f); f.connect(g); g.connect(fest); o.start(t); l.start(t); o.stop(t + dur + 0.08); l.stop(t + dur + 0.08); }
   function brass(m, t, dur, peak) { const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(mtof(m) * 0.97, t); o.frequency.linearRampToValueAtTime(mtof(m), t + 0.04); f.type = 'lowpass'; f.frequency.value = 330; f.Q.value = 0.8; env(g, t, 0.025, dur, peak); o.connect(f); f.connect(g); g.connect(fest); o.start(t); o.stop(t + dur + 0.12); }
   function voice(m, t, dur, peak) { const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(), l = ctx.createOscillator(), lg = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = mtof(m); f.type = 'bandpass'; f.frequency.value = 880; f.Q.value = 1.1; l.frequency.value = 5.2; lg.gain.value = 4; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.06); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.05); o.connect(f); f.connect(g); g.connect(fest); o.start(t); l.start(t); o.stop(t + dur + 0.1); l.stop(t + dur + 0.1); }
+  // Trompete: zwei verstimmte Sägezähne, der Filter reißt beim Anblasen auf (hell = Grenzfrequenz)
+  function trumpet(m, t, dur, peak, hell = 3600) {
+    const g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 1;
+    f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(hell, t + 0.05); f.frequency.linearRampToValueAtTime(hell * 0.55, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.02); g.gain.linearRampToValueAtTime(peak * 0.7, t + dur * 0.8); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.04);
+    for (const det of [-7, 7]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = det; o.connect(f); o.start(t); o.stop(t + dur + 0.08); }
+    f.connect(g); g.connect(fest);
+  }
+  const pauke = (t, k) => { tone('sine', 140, t, 0.002, 0.24, 0.42 * k, fest, { to: 46, glide: 0.09 }); noise(t, 0.02, 'lowpass', 2500, 0.5, 0.25 * k, fest, { a: 0.001 }); };
+  const trommel = (t, k) => { noise(t, 0.13, 'bandpass', 2300, 0.6, 0.42 * k, fest, { a: 0.001 }); tone('triangle', 210, t, 0.001, 0.08, 0.22 * k, fest, { to: 150 }); };
+  // Ein Takt Marsch mit voller Kapelle: Schlagwerk, Bass im Galopp, Quintklänge der tiefen Bläser
+  function wuchtTakt(t, beat, root, i, len) {
+    const wirbel = i % 8 === 7, gipfel = i >= len - 8;
+    if (i % 8 === 0) noise(t, 0.95, 'highpass', 5200, 0.5, 0.22, fest, { a: 0.002 });   // Becken
+    for (const b of gipfel ? [0, 1, 2, 2.5, 3] : [0, 2, 2.5]) pauke(t + b * beat, b % 2 ? 0.7 : 1);
+    if (wirbel) { trommel(t + beat, 1); for (let n = 0; n < 8; n++) trommel(t + (2 + n / 4) * beat, 0.4 + n * 0.09); }
+    else for (const [b, k] of [[0.75, 0.3], [1, 1], [1.5, 0.35], [1.75, 0.45], [2.75, 0.3], [3, 1], [3.5, 0.45], [3.75, 0.55]]) trommel(t + b * beat, k);
+    for (let b = 0; b < 4; b++) for (const [o, d, k] of [[0, 0.42, 1], [0.5, 0.2, 0.7], [0.75, 0.2, 0.8]]) { brass(root, t + (b + o) * beat, d * beat, 0.26 * k); trumpet(root + 12, t + (b + o) * beat, d * beat * 0.8, 0.04 * k, 1500); }
+    for (const b of [0, 2]) for (const q of [12, 19, 24]) trumpet(root + q, t + b * beat, beat * 1.5, gipfel ? 0.05 : 0.036, 1900);
+    fNotes += 18;
+  }
   function scheduleFest() {
     if (!ctx || !band.on || !band.instr || !band.instr.length) return;
     try {
@@ -212,9 +236,10 @@ const Sound = (() => {
       if (fNext < t) fNext = t + 0.12;
       while (fNext < t + 0.5) {
         if (fPause > 0) { fPause--; fNext += beat * 2; continue; }
-        const [ch, beats, mel] = P.bars[fBar], c = CH[ch], zw = P.name === 'Zwiefacher' && beats === 2;
+        const [ch, beats, mel] = P.bars[fBar], c = CH[ch], zw = P.name === 'Zwiefacher' && beats === 2, wucht = P.wucht && n >= 3;
+        if (wucht) wuchtTakt(fNext, beat, c[0], fBar, P.bars.length);
         // Bass: Tuba – ohne sie zupft das Hackbrett einen leisen Bass, die Harmonika allein lässt ihn weg
-        (zw ? [0] : P.bass).forEach((b, i) => { const m = c[0] + (i % 2 ? 7 : 0); if (has('tuba') && lead !== 'tuba') { brass(m, fNext + b * beat, beat * 0.8, 0.3); fNotes++; } else if (has('hackbrett') && lead !== 'hackbrett') { pluck(m + 12, fNext + b * beat, 0.12, 0.5, fest); fNotes++; } });
+        if (!wucht) (zw ? [0] : P.bass).forEach((b, i) => { const m = c[0] + (i % 2 ? 7 : 0); if (has('tuba') && lead !== 'tuba') { brass(m, fNext + b * beat, beat * 0.8, 0.3); fNotes++; } else if (has('hackbrett') && lead !== 'hackbrett') { pluck(m + 12, fNext + b * beat, 0.12, 0.5, fest); fNotes++; } });
         // Nachschlag: Hackbrett gezupft, sonst die Harmonika (erst, wenn sie nicht allein ist)
         for (const b of (zw ? [1] : P.chord)) for (const nt of c[1]) { if (has('hackbrett') && lead !== 'hackbrett') { pluck(nt + 12, fNext + b * beat, 0.05, 0.25, fest); fNotes++; } else if (has('harmonika') && n >= 2) { accordion(nt, fNext + b * beat, beat * 0.3, 0.013, fest); fNotes++; } }
         let bt = 0;
@@ -227,6 +252,7 @@ const Sound = (() => {
             else if (lead === 'gstanzl') voice(m - 12, tt, du, 0.1);
             else brass(m - 24, tt, du, 0.3);
             fNotes++;
+            if (wucht) { trumpet(m, tt, du, 0.075); trumpet(thirdBelow(m, ch), tt, du, 0.045); if (fBar >= P.bars.length - 8) trumpet(m - 12, tt, du, 0.06, 2400); fNotes += 2; }
             if (has('klarinette') && lead !== 'klarinette') { reed(n >= 4 ? m : thirdBelow(m, ch) + 12, tt, du, 0.035); fNotes++; }
             if (has('gstanzl') && lead !== 'gstanzl' && d >= 1) { voice(m - 12, tt, du, 0.06); fNotes++; }
             if (has('hackbrett') && lead !== 'hackbrett' && d <= 0.5 && n >= 4) { pluck(m, tt, 0.05, 0.2, fest); fNotes++; }
