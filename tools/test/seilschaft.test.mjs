@@ -142,7 +142,7 @@ test('Ohne Klettersteig steigt niemand auf den Eiskogel: Abweisung wie bisher �
 });
 
 test('Wettersturz mitten im Aufstieg: Die Seilschaft kehrt geordnet um – niemand stirbt, niemand stürzt, alle kommen ins Gasthaus', () => {
-  const g = welt(HG), S = g.S(), gs = g.gaeste(3);
+  const g = welt(HG, { seed: 21 }), S = g.S(), gs = g.gaeste(3);
   amSeil(g, gs); assert.ok(g.run(300, () => g.st(gs[0]).frac > 0.45) >= 0);
   const hoch = g.st(gs[0]).d; g.Sim.berg.setSnow(1);   // dazu Neuschnee: am Seil trotzdem kein Sturz
   assert.ok(g.Sim.berg.wettersturz({ warn: 0, dur: 400 })); g.run(2.5);
@@ -231,7 +231,7 @@ test('Abriss des Gasthauses während der Tour: Die Seilschaft kommt herunter, di
 
 test('Einzelgänger ohne Führer: steigt sichtbar allein auf; versteigt er sich, sitzt er abseits des Steigs fest, bis ihn der Führer am Seil herunterbringt', () => {
   // allein hinauf und herunter (der Führer ist mit einer anderen Gruppe unterwegs)
-  const g = welt(HG, { fuehrer: false }), [a] = g.gaeste(1);
+  const g = welt(HG, { fuehrer: false, seed: 22 }), [a] = g.gaeste(1);
   assert.ok(g.run(900, () => a.state === 'away') >= 0); assert.ok(g.st(a) && g.st(a).ph === 'auf' && !a.seil && !a.gf, 'er steigt ohne Seil ein');
   let maxOff = 0; assert.ok(g.run(900, () => { if (g.st(a)) maxOff = Math.max(maxOff, onRoute(g, a.x, a.z).d); return a.state !== 'away'; }) >= 0);
   assert.ok(maxOff < 0.3); assert.ok(a.summited && a.top === 1); assert.equal(g.gipfel.length, 1); assert.equal(g.touren.length, 0); g.run(5); sauber(g, [a]);

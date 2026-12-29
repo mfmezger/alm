@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // ALMEN – DARSTELLUNG: Modelle für Brücke und Almhütte, Einzugskreise in der Bauvorschau,
-// Infofenster-Zusätze für Almhaus/Almhütte/Brücke, Leute und Vieh auf dem Brückenbelag.
+// Infofenster-Zusätze für Almhaus/Almhütte/Brücke. (Auf den Brückenbelag hebt Gfx.boden alle Figuren.)
 // ---------------------------------------------------------------------------
 (() => {
   // Holzsteg entlang der lokalen x-Achse; die Enden liegen auf den Ufern auf (hAt = Gelände relativ zur Gebäudebasis)
@@ -137,9 +137,5 @@
       }
     } else colT = 0;
     for (const r of rings) r.m.visible = show;
-    // Auf der Brücke gehen Leute und Vieh über den Belag statt durchs Bachbett
-    if (!S.buildings.some(b => b.type === 'bruecke')) return;
-    for (const a of S.agents) { const y = Sim.almen.deckY(a.x, a.z); if (y !== null) { const o = Gfx.agentObj(a.id); if (o) o.root.position.y = y; } }
-    for (const c of S.cows) { const y = Sim.almen.deckY(c.x, c.z); if (y !== null) { const o = Gfx.cowObj(c.id); if (o) { o.root.position.y = y; o.root.rotation.x = 0; } } }
   });
 })();

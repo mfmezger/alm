@@ -38,7 +38,7 @@
 BALANCE.alm = {
   main: 8, pastures: 2,    // Höchstzahl Hauptgebäude und Weiden je Alm
   radius: 60,              // Einzugsradius um den Mittelpunkt (m)
-  wade: 4,                 // Aufpreis fürs Waten im Wegegitter, sobald es eine Brücke gibt (ohne Brücke: 1 wie bisher)
+  wade: 12,                // Aufpreis fürs Waten im Wegegitter, sobald es eine Brücke gibt (ohne Brücke: 1 wie bisher)
 };
 BUILDINGS.bruecke = { name: 'Brücke', size: [14, 4], h: 3.2, cost: { bretter: 10 }, buildTime: 10, open: true, small: true,
   desc: 'Ein Holzsteg über den Bergbach. Leute und Vieh kommen trockenen Fußes hinüber – und am anderen Ufer lässt sich eine zweite Alm gründen.' };
@@ -203,12 +203,57 @@ BUILDINGS.weide.pasture = true;
     // Wege nur dann neu suchen, wenn sich am Wasser wirklich etwas geändert hat (sonst bleibt ein geladener Stand unverändert)
     let changed = false; for (let c = 0; c < W.length; c++) if (W[c] !== before[c]) { changed = true; break; }
     if (changed) for (const a of S.agents) if (a.plan.length && a.plan[0].k === 'go') a.plan[0].path = null;
+    // Gäste und Festleute, die gerade unterwegs sind, nehmen die neue Brücke auch noch – sonst wateten sie auf ihrem alten Weg nebenher durch den Bach
+    if (changed && any) for (const g of (S.guests || []).concat((S.gaudi && S.gaudi.leut) || [])) {
+      if (!g.path || g.pi >= g.path.length || g.kl || g.goal === 'gipfel' || !nass(g.x, g.z, g.path, g.pi)) continue;
+      const l = g.path[g.path.length - 1]; g.path = Sim.findPath(g.x, g.z, l[0], l[1]); g.pi = 0;
+    }
   }
+  // Führt der Rest eines Wegs neben der Brücke durchs Wasser?
+  function nass(x, z, path, pi) {
+    for (let i = pi || 0; i < path.length; i++) {
+      const q = path[i], n = Math.ceil(dist2(x, z, q[0], q[1]));
+      for (let k = 1; k <= n; k++) { const px = lerp(x, q[0], k / n), pz = lerp(z, q[1], k / n); if (Terrain.isWater(px, pz) && deckY(px, pz) === null) return true; }
+      x = q[0]; z = q[1];
+    }
+    return false;
+  }
+  // Weg über eine Brücke: Der Belag reicht weit aufs Ufer, das Wegegitter ließe einen dort seitlich über das Geländer steigen. Deshalb bekommt jeder Weg, der
+  // über den Belag führt, die Punkte vor den Brückenenden; wer nur am Ufer entlanggeht, geht außen um das Ende herum. Setzt Sim.X.steg.weg.
+  const ENDE = 8.6, ECKE = 2.7;
+  function stegWeg(path, ax, az, frei) {
+    for (const p of spans) {
+      if (!p.ok) continue;
+      const lok = q => { const dx = q[0] - p.x, dz = q[1] - p.z; return [dx * p.c - dz * p.s, dx * p.s + dz * p.c]; }, welt = q => [p.x + q[0] * p.c + q[1] * p.s, p.z - q[0] * p.s + q[1] * p.c];
+      const P = [lok([ax, az])].concat(path.map(lok)), R = { x0: -7.1, x1: 7.1, z0: -1.9, z1: 1.9 };
+      let i = -1, j = -1; for (let k = 0; k < P.length - 1; k++) if (X.segRect(R, P[k], P[k + 1], 0) >= 0) { if (i < 0) i = k; j = k; }
+      if (i < 0) continue;
+      const S0 = Terrain.streamNear(p.x, p.z), off = q => { const w = welt(q); return w[0] - S0.x(w[1]); }, vor = Math.sign(off([7, 0])) || 1;
+      const seite = q => Math.abs(q[0]) > 5 ? Math.sign(q[0]) : (Math.sign(off(q)) || 1) * vor;   // Ufer: am Bach gemessen, die Brücke liegt nicht immer mittig
+      const A = P[i], B = P[j + 1], inA = X.inRect(R, A), inB = X.inRect(R, B), sA = seite(A), sB = seite(B);
+      if (inA && inB) continue;
+      const ecke = (q, s) => Math.abs(q[0]) < ENDE && Math.abs(q[1]) >= 1.3 ? [[s * ENDE, (q[1] < 0 ? -1 : 1) * ECKE]] : [], mitte = (q, s) => Math.abs(q[0]) >= 7 && Math.abs(q[1]) < 1.3 ? [] : [[s * ENDE, 0]];
+      const an = inA ? [] : ecke(A, sA), ab = inB ? [] : ecke(B, sB).reverse();
+      const L = sA !== sB || inA || inB ? an.concat(inA ? [] : mitte(A, sA), inB ? [] : mitte(B, sB), ab) : an.concat(ab);
+      const W = L.filter((q, k) => !k || q[0] !== L[k - 1][0] || q[1] !== L[k - 1][1]).map(welt);
+      if (!W.every(frei)) continue;   // am Brückenkopf steht etwas: dann eben wie das Gitter es sagt
+      if (!W.length) { path.splice(i, j - i); continue; }   // kommt schon gerade auf die Brücke zu
+      // Wegpunkte dicht neben dem Belag weglassen, wenn es vom Punkt davor geradeaus zum Brückenende geht (sonst liefe man erst hin und dann zurück)
+      const gerade = (q, e) => { const a = welt(q), b = welt(e); return X.segRect(R, q, e, 0) < 0 && X.los(a[0], a[1], b[0], b[1]) && !X.zaunQuer(a[0], a[1], b[0], b[1]); };
+      const W0 = lok(W[0]), W1 = lok(W[W.length - 1]);
+      while (!inA && i > 0 && Math.abs(P[i][0]) < ENDE && gerade(P[i - 1], W0)) i--;
+      while (!inB && j + 2 < P.length && Math.abs(P[j + 1][0]) < ENDE && gerade(P[j + 2], W1)) j++;
+      path.splice(i, j - i, ...W);
+    }
+    return path;
+  }
+  X.steg.weg = stegWeg;
   function deckY(x, z) {
     if (!spans.length) return null;
     const L = BUILDINGS.bruecke.size[0], D = BUILDINGS.bruecke.size[1];
     for (const p of spans) {
       const dx = x - p.x, dz = z - p.z, lx = dx * p.c - dz * p.s, lz = dx * p.s + dz * p.c;
+      if (Math.abs(lx) > L / 2 && Math.abs(lx) < L / 2 + 1.5 && Math.abs(lz) <= 1.6) { const y = Terrain.h(x, z); return Math.max(y, lerp(lx < 0 ? p.ya : p.yb, y, (Math.abs(lx) - L / 2) / 1.5)); }   // Rampe vor dem Belag
       if (Math.abs(lx) <= L / 2 && Math.abs(lz) <= D / 2 - 0.3) return Math.max(lerp(p.ya, p.yb, (lx + L / 2) / L) + ARCH * (1 - 4 * lx * lx / (L * L)), Terrain.h(x, z));
     }
     return null;

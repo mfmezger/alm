@@ -320,8 +320,12 @@ const Characters = (() => {
   // -------------------------------- Bewegung ----------------------------------
   // Module setzen nach animate() gern eigene Arm- und Beinwinkel (zielen, sitzen, angeln). Weichen die Winkel von den zuletzt hier gesetzten ab,
   // hält sich die Grundhaltung zurück: Ellbogen neutral, und wer mit waagrechten Oberschenkeln sitzt, winkelt die Knie ab.
-  const ZIEL = { hueften: [.235, .985, .055], rueckenR: [.075, .93, -.165], rueckenL: [-.065, .95, -.170], traegerR: [.095, 1.13, .150], schuerzeL: [-.045, .93, .185], schuerzeR: [.045, .925, .190] }, vA = V(0, 0, 0), qS = new THREE.Quaternion(), qH = new THREE.Quaternion();
-  function animate(h, anim, dt, carry, speed) {
+  const ZIEL = { hueften: [.235, .985, .055], rueckenR: [.075, .93, -.165], rueckenL: [-.065, .95, -.170], traegerR: [.095, 1.13, .150], schuerzeL: [-.045, .93, .185], schuerzeR: [.045, .925, .190] }, vA = V(0, 0, 0), vB = V(0, 0, 0), vC = V(0, 0, 0), qS = new THREE.Quaternion(), qH = new THREE.Quaternion();
+  // Hand flach nach vorn, Handfläche nach oben (Finger liegen auf −y der Hand, die Innenseite zeigt zur Körpermitte)
+  const flach = s => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, -s, 0), V(0, 0, -1), V(s, 0, 0))), FLACH_R = flach(1), FLACH_L = flach(-1);
+  // sud = { y, z }: Oberfläche des Kessels vor der Figur (in ihren Koordinaten) – beide Hände führen dann den Stock im Kessel herum
+  function animate(h, anim, dt, carry, speed, sud) {
+    if (anim === 'work') carry = null;   // die Last ist abgestellt, die Hände arbeiten
     if (!(dt > 0)) { if (h.haltung) return; dt = .1; }   // Pause: Haltung einfrieren (wer erst während der Pause dazukommt, nimmt einmal seine Haltung ein)
     h.haltung = true;
     dt = Math.min(dt, .1); h.t += dt * (anim === 'walk' || anim === 'carry' ? speed : 1);
@@ -342,7 +346,7 @@ const Characters = (() => {
       case 'chop': { const p = t * 1.05 % 1, sw = p < .62 ? lerp(-.7, -2.9, smooth(0, .62, p)) : p < .74 ? lerp(-2.9, -.55, (p - .62) / .12) : -.55 - (p - .74) * .5; aL = sw; aR = sw; aLz = -.25; aRz = .25; lean = p > .62 ? .30 * smooth(.62, .72, p) : .04 - .10 * smooth(.2, .6, p); lL = .26; lR = -.30; kL = .20; kR = p > .62 ? .38 : .16; fL = -.30; fR = -.05; by = p > .62 ? -.045 : -.012; hx = p > .62 ? .10 : -.10; spreiz = .10; tool = 'axe'; break; }
       case 'saw': { const s = Math.sin(t * 7.5); aR = -1.15 + s * .4; eR = -.45 - s * .30; aL = -.9; eL = -.5; aLz = -.2; lean = .28 + s * .05; lL = .32; lR = -.34; kL = .18; kR = .42; fL = -.35; by = -.035; hx = .1; spreiz = .06; tool = 'saw'; break; }
       case 'milk': { const s = Math.sin(t * 9); by = -.4; lL = -1.35; lR = -1.35; kL = kR = 1.35; fL = fR = 0; spreiz = .22; aL = -.75 + s * .16; aR = -.75 - s * .16; eL = -.65 + s * .15; eR = -.65 - s * .15; lean = .25; hx = .22; hy = .18; tool = null; break; }
-      case 'work': { const s = t * 3.6; aR = -1.25 + Math.sin(s) * .22; aRz = Math.cos(s) * .35; eR = -.52; aL = -.38; eL = -.62; lean = .13 + .03 * Math.sin(s); hx = .24; lL = .10; lR = -.12; kR = .14; pz = .03; bz = Math.cos(s) * .02; tool = 'ladle'; break; }
+      case 'work': { const s = t * 3.6; aR = -1.25 + Math.sin(s) * .22; aRz = Math.cos(s) * .35; eR = -.52; aL = -.38; eL = -.62; lean = sud ? .09 : .13 + .03 * Math.sin(s); hx = sud ? .34 : .24; lL = .10; lR = -.12; kR = .14; pz = .03; bz = Math.cos(s) * .02; tool = 'ladle'; break; }
       case 'gather': { const s = Math.sin(t * 4.5); aL = -2.1 + s * .5; aR = -2.1 - s * .5; eL = -.30 - Math.max(0, -s) * .5; eR = -.30 - Math.max(0, s) * .5; hx = -.30; hy = s * .12; by = Math.max(0, s) * .02; kL = .06; tool = null; break; }
       case 'cheer': { const s = Math.sin(t * 8); aL = -2.8; aR = -2.8; aLz = -.3 + s * .25; aRz = .3 - s * .25; eL = eR = -.30 - .15 * s; by = Math.abs(s) * .07; kL = kR = .10 + .25 * (1 - Math.abs(s)); lL = lR = -.05; hx = -.12; tool = null; break; }
       default: {
@@ -363,13 +367,23 @@ const Characters = (() => {
     h.body.position.y = lerp(h.body.position.y, by, k); set(h.body, 'x', lean); set(h.body, 'z', bz, weich); set(h.body, 'y', byaw);
     set(h.head, 'x', hx - (walking ? lean * .6 : 0), weich * 1.2); set(h.head, 'y', hy, weich); set(h.head, 'z', hz, weich);
     // Hände: Griff um Werkzeug und Last, sonst locker gekrümmt
-    for (const [side, e] of [['L', eL], ['R', eR]]) { const H = h['hand' + side], holding = H.children.some(o => o.userData.held && o.visible), grip = holding || anim === 'chop' ? 1.65 : carry ? .75 : anim === 'milk' ? 1.1 + .5 * Math.sin(t * 9) * (side === 'L' ? 1 : -1) : .30; set(h['arm' + side].userData.elbow, 'x', S1.fremd ? -.16 : e); set(H.userData.finger, 'x', -grip); }
+    for (const [side, e] of [['L', eL], ['R', eR]]) { const H = h['hand' + side], holding = H.children.some(o => o.userData.held && o.visible), grip = holding || anim === 'chop' || (anim === 'work' && sud) ? 1.65 : carry === 'kaese' ? .12 : carry ? .75 : anim === 'milk' ? 1.1 + .5 * Math.sin(t * 9) * (side === 'L' ? 1 : -1) : .30; set(h['arm' + side].userData.elbow, 'x', S1.fremd ? -.16 : e); set(H.userData.finger, 'x', -grip); }
     if (anim === 'chop') {
       // Beide Fäuste liegen immer am Stiel: Die Bahn führt den Stiel (Lage der rechten Hand, Winkel th um die Querachse), beide Arme lösen sich
       // streng danach auf – ohne Nachlauf, sonst greift die linke Hand beim schnellen Schlag ins Leere.
       S1.hack = Math.min(1, (S1.hack || 0) + dt * 4); const phase = t * 1.05 % 1, lift = phase < .62 ? smooth(0, .62, phase) : 1 - Math.pow(clamp((phase - .62) / .12, 0, 1), 1.6), q = S1.hack;
       const th = lerp(.20, 2.45, lift), wz = lerp(.255, .17, lift) + .10 * Math.sin(lift * Math.PI), wy = lerp(1.10, 1.60, lift), dy = Math.sin(th), dz = Math.cos(th); qS.setFromAxisAngle(vA.set(1, 0, 0), -th);
       for (const [side, x, a] of [['R', .035, 0], ['L', -.025, .13]]) { solveArm(h, side, vA.set(x, wy + dy * a, wz + dz * a), q); const u = h['arm' + side]; h['hand' + side].quaternion.slerp(qH.copy(u.quaternion).multiply(u.userData.elbow.quaternion).invert().multiply(qS), q); }
+    } else if (anim === 'work' && sud) {
+      // Rühren: Der Stock (0,9 lang, hängt an der rechten Faust) taucht in den Sud, seine Spitze zieht Kreise; die linke Hand fasst darüber mit an
+      S1.hack = Math.min(1, (S1.hack || 0) + dt * 3); const q = S1.hack, w = t * 2.6, wy = clamp(sud.y + .34, 1.06, 1.30), wx = .05 + .05 * Math.cos(w), wz = .33 + .05 * Math.sin(w);
+      const zx = .17 * Math.cos(w - .5), zz = Math.max(wz + .6, sud.z + .15 * Math.sin(w - .5)), dir = vB.set(zx - wx, 0, zz - wz), l = clamp(dir.length(), .6, .74); dir.setLength(l); dir.y = -Math.sqrt(.81 - l * l); dir.normalize();
+      qS.setFromUnitVectors(vC.set(0, -1, 0), dir);
+      for (const [side, a] of [['R', 0], ['L', .13]]) { solveArm(h, side, vA.set(wx - dir.x * a, wy - dir.y * a, wz - dir.z * a), q); const u = h['arm' + side]; h['hand' + side].quaternion.slerp(qH.copy(u.quaternion).multiply(u.userData.elbow.quaternion).invert().multiply(qS), q); }
+    } else if (carry === 'kaese' && (walking || anim === 'idle')) {
+      // Laib: Unterarme waagrecht, die Handflächen liegen flach darunter
+      S1.hack = Math.min(1, (S1.hack || 0) + dt * 5);
+      for (const [side, s] of [['L', -1], ['R', 1]]) { solveArm(h, side, vA.set(s * .13, 1.025, .27), k); const u = h['arm' + side]; qS.copy(s > 0 ? FLACH_R : FLACH_L); h['hand' + side].quaternion.slerp(qH.copy(u.quaternion).multiply(u.userData.elbow.quaternion).invert().multiply(qS), S1.hack); }
     } else if (carry && (walking || anim === 'idle')) {
       if (carry === 'stamm') solveArm(h, 'R', V(.25, 1.39, .30), k); else for (const [side, s] of [['L', -1], ['R', 1]]) solveArm(h, side, V(s * .14, carry === 'milch' ? .99 : 1.08, .32), k);
     } else if (anim === 'idle' && !S1.fremd && !S1.sitzt && !tool) {
@@ -377,7 +391,7 @@ const Characters = (() => {
       S1.gT -= dt; if (S1.gT < 0) { S1.gT = 7 + S1.r() * 12; S1.g = Math.floor(S1.r() * 5); S1.geste = 0; } S1.geste = Math.min(1, S1.geste + dt * .9); const q = S1.geste * (1 - Math.exp(-dt * 7)), Z = ZIEL, frei = s => !h['hand' + s].children.some(o => o.userData.held && o.visible), ziel = (s, p) => { if (frei(s)) solveArm(h, s, vA.set(...p), q); };
       if (S1.g === 1) ziel('R', Z.hueften); else if (S1.g === 2) { ziel('R', N.female ? Z.schuerzeR : Z.rueckenR); ziel('L', N.female ? Z.schuerzeL : Z.rueckenL); } else if (S1.g === 3) { if (N.female) { ziel('R', Z.schuerzeR); ziel('L', Z.schuerzeL); } else ziel('R', Z.traegerR); }
     }
-    if (anim !== 'chop' && S1.hack > 0) { S1.hack = Math.max(0, S1.hack - dt * 5); for (const s of ['L', 'R']) h['hand' + s].quaternion.slerp(qS.identity(), 1 - S1.hack); }
+    if (anim !== 'chop' && !(anim === 'work' && sud) && !(carry === 'kaese' && (walking || anim === 'idle')) && S1.hack > 0) { S1.hack = Math.max(0, S1.hack - dt * 5); for (const s of ['L', 'R']) h['hand' + s].quaternion.slerp(qS.identity(), 1 - S1.hack); }
     if (P.staff.visible) P.staff.quaternion.copy(h.armR.quaternion).multiply(h.armR.userData.elbow.quaternion).invert();
     S1.set = [h.armL.rotation.x, h.armR.rotation.x, h.armL.rotation.z, h.armR.rotation.z, h.legL.rotation.x];
     for (const n of ['axe', 'saw', 'ladle', 'staff']) P[n].visible = tool === n;

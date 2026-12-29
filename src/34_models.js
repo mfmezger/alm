@@ -654,8 +654,8 @@ const Models = (() => {
         b.cyl('plain', 0.57, 0.57, 0.02, 0, 1.03, 0, { c: 0xf4f0e2, seg: 14 });
         b.beam('wood', [-0.95, 0, -0.3], [0, 2.1, 0], 0.09, { c: 0x4a3524 }); b.beam('wood', [0.95, 0, -0.3], [0, 2.1, 0], 0.09, { c: 0x4a3524 }); b.beam('wood', [0, 0, 0.9], [0, 2.1, 0], 0.09, { c: 0x4a3524 });
         b.box('metal', 0.03, 1.0, 0.03, 0, 1.1, 0, { c: 0x2a2a2c });
-        b.ud.smoke.push(b.point(0, 1.2, 0).toArray().concat(0.5));
       });
+      rauchfang(b, 0, 1.95, 2.0, 4.3, 0.5, 0.7); b.ud.tritt = [[-3.1, 3.1, 0.9, 2.85, 0.25]];
       b.milkcan(-2.3, 0.25, 2.3); b.milkcan(-1.9, 0.25, 2.55); b.milkcan(-2.5, 0.25, 2.7);
       b.box('wood', 1.5, 0.07, 0.5, 2.0, 1.15, 1.3, { c: 0x6b4c30 }); b.box('wood', 0.08, 0.9, 0.5, 1.35, 0.25, 1.3, { c: 0x5a4330 }); b.box('wood', 0.08, 0.9, 0.5, 2.65, 0.25, 1.3, { c: 0x5a4330 });
       for (const x of [1.65, 2.3]) b.cyl('plain', 0.24, 0.24, 0.15, x, 1.22, 1.3, { c: 0xf0dc8a, seg: 12 }); b.butterfass(-1.2, 0.25, 1.25);
@@ -691,8 +691,8 @@ const Models = (() => {
       b.at(0.2, 0, 1.5, 0, () => {
         b.box('stone', 1.5, 0.8, 1.1, 0, 0, 0, { c: 0x9c978d }); b.box('fire', 0.5, 0.3, 0.1, 0, 0.2, 0.52);
         b.cyl('metal', 0.5, 0.42, 0.55, 0, 0.8, 0, { c: 0x2c2c30, seg: 12 }); b.cyl('plain', 0.45, 0.45, 0.02, 0, 1.345, 0, { c: 0x35163c, seg: 18 });
-        b.box('stone', 0.4, 2.0, 0.4, -0.5, 0.8, -0.35, { c: 0xa49e94 });
-        b.ud.smoke.push(b.point(-0.5, 3.0, -0.35).toArray().concat(1.1)); b.ud.smoke.push(b.point(0, 1.5, 0).toArray().concat(0.4));
+        b.box('stone', 0.4, 3.5, 0.4, -0.5, 0.8, -0.35, { c: 0xa49e94 }); b.box('stone', 0.56, 0.14, 0.56, -0.5, 4.3, -0.35, { c: 0x7d776f });   // bis über den Dachrand: Der Rauch zöge sonst durchs Vordach
+        b.ud.smoke.push(b.point(-0.5, 4.6, -0.35).toArray().concat(1.4));
       });
       // Tisch mit Flaschen, Körbe voller Dolden
       b.at(2.1, 0, 1.2, 0.15, () => {
@@ -835,6 +835,13 @@ const Models = (() => {
       b.add('roof', new THREE.BoxGeometry(w + 0.3, 0.1, 0.9), { y: top + 0.1, z: 0.05, rx: 0.25, c: 0x64584e });
     });
   }
+  // Rauchfang über einem Kessel unterm Vordach: Haube, Rohr durchs Dach, Hut – der Dampf steigt erst oben auf (y0 = Unterkante der Haube, y1 = Rohrende)
+  function rauchfang(b, x, z, y0, y1, r, rate) {
+    b.cyl('metal', 0.17, r, 0.42, x, y0, z, { c: 0x4a4038, seg: 14 }); b.cyl('metal', r, r, 0.06, x, y0 - 0.05, z, { c: 0x6b5a48, seg: 14 });
+    b.cyl('metal', 0.15, 0.15, y1 - y0 - 0.38, x, y0 + 0.38, z, { c: 0x4a4038, seg: 10 }); b.cyl('metal', 0.19, 0.19, 0.06, x, y1 - 0.2, z, { c: 0x6b5a48, seg: 10 });
+    for (const s of [-1, 1]) b.box('metal', 0.03, 0.2, 0.03, x + s * 0.13, y1 - 0.02, z, { c: 0x2a2a2c }); b.cyl('metal', 0.03, 0.28, 0.16, x, y1 + 0.16, z, { c: 0x4a4038, seg: 10 });
+    b.ud.smoke.push(b.point(x, y1 + 0.3, z).toArray().concat(rate));
+  }
   // Kupferkessel über dem Feuer am Dreibein
   function kettle(b, x, y, z, s) {
     b.at(x, y, z, 0, () => {
@@ -844,7 +851,6 @@ const Models = (() => {
       b.cyl('plain', 0.57 * s, 0.57 * s, 0.02, 0, 1.02 * s + 0.066, 0, { c: 0xf4f0e2, seg: 14 });
       for (const [px, pz] of [[-0.95, -0.3], [0.95, -0.3], [0, 0.9]]) b.beam('wood', [px * s, 0, pz * s], [0, 2.1 * s, 0], 0.09, { c: DARK });
       b.box('metal', 0.03, 1.0 * s, 0.03, 0, 1.1 * s, 0, { c: 0x2a2a2c });
-      b.ud.smoke.push(b.point(0, 1.2 * s, 0).toArray().concat(0.5));
     });
   }
   // ---- Kuhstall: Stufe 1 höherer Heuboden, Stufe 2 Stallhof mit Laube, zwei Toren, Heuaufzug und zwei Lüftungsreitern ----
@@ -1027,7 +1033,7 @@ const Models = (() => {
       b.box('wood', 6.4, 0.16, 0.16, 0, 2.75, 2.6, { c: DARK });
       b.add('roof', new THREE.BoxGeometry(6.9, 0.16, 2.9), { x: 0, y: 3.12, z: 1.72, rx: 0.24, c: 0x5f554b });
       b.box('stone', 6.4, 0.25, 2.4, 0, 0, 1.8, { c: 0x8f8a80 });
-      kettle(b, 0.95, 0.25, 1.95, 1.3);
+      kettle(b, 0.95, 0.25, 1.95, 1.3); rauchfang(b, 0.95, 1.98, 2.5, 5.0, 0.55, 0.7); b.ud.tritt = [[-3.2, 3.2, 0.9, 3.0, 0.25]];
       b.box('wood', 0.16, 2.6, 0.16, 2.45, 0.25, 1.2, { c: DARK }); b.beam('wood', [2.45, 2.7, 1.2], [1.0, 2.7, 1.9], 0.12, { c: DARK }); b.beam('wood', [2.45, 1.7, 1.2], [1.7, 2.65, 1.55], 0.09, { c: MID });   // Schwenkgalgen
       // Käsepresse mit Steingewicht
       b.at(-1.55, 0.25, 2.2, 0, () => { b.box('wood', 1.1, 0.5, 0.8, 0, 0, 0, { c: MID }); b.cyl('wood', 0.3, 0.3, 0.22, 0, 0.5, 0, { c: 0x8a6a45, seg: 12 }); b.cyl('plain', 0.26, 0.26, 0.1, 0, 0.72, 0, { c: 0xf0dc8a, seg: 12 }); b.beam('wood', [-0.7, 0.75, 0], [1.1, 1.25, 0], 0.1, { c: DARK }); b.ball('stone', 0.22, 1.0, 0.9, 0, { c: 0x8a857c, detail: 0 }); b.box('wood', 0.12, 1.0, 0.12, -0.72, 0, 0, { c: DARK }); });
@@ -1069,7 +1075,7 @@ const Models = (() => {
       b.add('roof', new THREE.BoxGeometry(4.0, 0.14, 2.2), { x: 1.0, y: 2.82, z: 1.5, rx: 0.3, c: 0x5f564d });
       b.at(0.75, 0, 1.4, 0, () => {
         b.box('stone', 2.7, 0.85, 1.1, 0, 0, 0, { c: 0x9c978d });
-        for (const x of [-0.7, 0.7]) { b.box('fire', 0.5, 0.3, 0.1, x, 0.22, 0.52); b.cyl('metal', 0.5, 0.42, 0.55, x, 0.85, 0, { c: 0x2c2c30, seg: 12 }); b.cyl('plain', 0.45, 0.45, 0.02, x, 1.395, 0, { c: 0x35163c, seg: 18 }); b.ud.smoke.push(b.point(x, 1.55, 0).toArray().concat(0.4)); }
+        for (const x of [-0.7, 0.7]) { b.box('fire', 0.5, 0.3, 0.1, x, 0.22, 0.52); b.cyl('metal', 0.5, 0.42, 0.55, x, 0.85, 0, { c: 0x2c2c30, seg: 12 }); b.cyl('plain', 0.45, 0.45, 0.02, x, 1.395, 0, { c: 0x35163c, seg: 18 }); }
         b.box('stone', 0.5, 3.6, 0.45, 0, 0.85, -0.38, { c: 0xa49e94 }); b.box('stone', 0.66, 0.14, 0.6, 0, 4.45, -0.38, { c: 0x7d776f });
         b.ud.smoke.push(b.point(0, 4.8, -0.38).toArray().concat(1.4));
         b.beam('wood', [1.2, 0.85, 0.1], [1.5, 2.1, -0.2], 0.05, { c: LITE });
@@ -1359,7 +1365,6 @@ const Models = (() => {
         b.cyl('plain', 0.42, 0.42, 0.02, 0, 0.85, 0, { c: 0xf4f0e2, seg: 12 });
         for (const [x, z] of [[-0.7, -0.25], [0.7, -0.25], [0, 0.4]]) b.beam('wood', [x, 0, z], [0, 1.75, 0], 0.07, { c: 0x4a3524 });
         b.box('metal', 0.03, 0.85, 0.03, 0, 0.9, 0, { c: 0x2a2a2c });
-        b.ud.smoke.push(b.point(0, 1.1, 0).toArray().concat(0.4));
       });
       b.box('stone', 0.5, 5.6, 0.46, -1.0, -0.4, 0.23, { c: 0xa49e94 }); b.box('stone', 0.66, 0.14, 0.62, -1.0, 5.2, 0.23, { c: 0x7d776f });
       b.ud.smoke.push(b.point(-1.0, 5.5, 0.23).toArray().concat(1.2));
@@ -1392,7 +1397,7 @@ const Models = (() => {
       b.box('stone', 1.5, 3.4, 1.0, -0.45, -2.6, 0.52, { c: 0x9c978d }); b.box('fire', 0.5, 0.28, 0.08, -0.45, 0.2, 1.02);
       b.cyl('metal', 0.46, 0.4, 0.5, -0.45, 0.8, 0.55, { c: 0x2c2c30, seg: 12 }); b.cyl('plain', 0.41, 0.41, 0.02, -0.45, 1.295, 0.55, { c: 0x35163c, seg: 18 });
       b.box('stone', 0.42, 4.3, 0.4, -0.95, 0.8, 0.21, { c: 0xa49e94 }); b.box('stone', 0.58, 0.14, 0.56, -0.95, 5.1, 0.21, { c: 0x7d776f });
-      b.ud.smoke.push(b.point(-0.95, 5.4, 0.21).toArray().concat(1.0)); b.ud.smoke.push(b.point(-0.45, 1.5, 0.55).toArray().concat(0.3));
+      b.ud.smoke.push(b.point(-0.95, 5.4, 0.21).toArray().concat(1.0));
       for (const [x, z] of [[0.8, 0.45], [1.25, 0.8]]) { b.cyl('plain', 0.3, 0.24, 0.3, x, -0.1, z, { c: 0xa9844e, seg: 10 }); b.ball('plain', 0.25, x, 0.2, z, { sy: 0.5, c: 0x2d1438, detail: 1 }); }
       for (let i = 0; i < 4; i++) { b.cyl('plain', 0.06, 0.07, 0.24, 0.55 + i * 0.22, 1.36, 0.14, { c: 0x5b1f55, seg: 7 }); } b.box('wood', 1.0, 0.06, 0.26, 0.88, 1.3, 0.14, { c: 0x7d6044 });
     },
@@ -1553,10 +1558,10 @@ const Models = (() => {
     const prop = (name, parent, fn, x, y, z) => { const g = partMesh(fn); g.position.set(x, y, z); g.visible = false; if(parent.userData.hand){g.userData.held=true;g.position.y+=.515;g.position.z-=.028;parent.userData.hand.add(g);}else parent.add(g); props[name] = g; };
     prop('axe', armR, b => { b.box('wood', 0.026, 0.034, 0.74, 0, -0.02, 0.285, { c: 0x9a7850 }); b.loft('plain', [[-0.098, 0.0062, 0.046], [-0.062, 0.010, 0.036], [-0.022, 0.0165, 0.026], [0.020, 0.018, 0.025], [0.036, 0.015, 0.022]], 0, -0.02, 0.615, { c: 0x55565a }); b.loft('plain', [[-0.118, 0.0012, 0.053], [-0.096, 0.0066, 0.0465]], 0, -0.02, 0.615, { c: 0xa6a8a8 }); }, 0, -0.56, 0);
     prop('saw', armR, b => { b.box('metal', 0.02, 0.12, 0.8, 0, -0.06, 0.4, { c: 0x9a9da2 }); b.box('wood', 0.04, 0.16, 0.1, 0, -0.08, 0, { c: 0x5a4330 }); }, 0, -0.56, 0);
-    prop('ladle', armR, b => { b.box('wood', 0.04, 0.9, 0.04, 0, -0.9, 0.05, { c: 0x7d6044 }); }, 0, -0.56, 0);
+    prop('ladle', armR, b => { b.box('wood', 0.04, 1.14, 0.04, 0, -0.9, 0.05, { c: 0xa9855a }); }, 0, -0.56, 0);
     prop('staff', armR, b => { b.cyl('wood', 0.016, 0.019, 1.7, 0, -0.9, 0.06, { c: 0x6b4c30, seg: 6 }); }, 0, -0.56, 0);
     prop('milch', body, b => { b.cyl('metal', 0.14, 0.16, 0.36, 0, 0, 0, { c: 0xb9bcc0 }); b.cyl('metal', 0.08, 0.14, 0.1, 0, 0.36, 0, { c: 0xb9bcc0 }); }, 0, 0.82, 0.36);
-    prop('kaese', body, b => { b.cyl('plain', 0.24, 0.24, 0.13, 0, 0, 0, { c: 0xf0dc8a, seg: 12 }); }, 0, 0.98, 0.38);
+    prop('kaese', body, b => { b.cyl('plain', 0.24, 0.24, 0.13, 0, 0, 0, { c: 0xf0dc8a, seg: 12 }); }, 0, 1.06, 0.38);
     prop('korb', body, b => { b.cyl('plain', 0.2, 0.15, 0.2, 0, 0, 0, { c: 0xa9844e, seg: 9 }); b.ball('plain', 0.18, 0, 0.2, 0, { sy: 0.5, c: 0x2d1438, detail: 1 }); }, 0, 0.9, 0.38);
     prop('stamm', body, b => { b.cyl('wood', 0.12, 0.13, 1.7, 0, 0, 0, { rx: Math.PI / 2, y: 0, c: 0x6a4a30, seg: 7 }); }, 0.26, 1.5, 0);
     if (look === 'hirte') props.staff.visible = true;
@@ -1564,7 +1569,7 @@ const Models = (() => {
     return Object.assign(h, { props, look, t: r() * 10, lastCarry: null });
   }
   function hold(h,side,item){return Characters.hold(h,side,item);}
-  function animateHuman(h, anim, dt, carry, speed) { Characters.animate(h, anim, dt, carry, speed); }
+  function animateHuman(h, anim, dt, carry, speed, sud) { Characters.animate(h, anim, dt, carry, speed, sud); }
 
   // --------------------------------- Tiere ---------------------------------
   function quadruped(kind, hue = 0) { return Actors.animal(kind, hue); }

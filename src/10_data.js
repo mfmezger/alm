@@ -179,6 +179,14 @@ const EINBAU_PLATZ = {
   'wachturm:2': [[0, -1.52, Math.PI]],
 };
 
+// RUEHR: Kessel, in denen gerührt wird, je Ausbaustufe: k = Mitte des Kessels [x, z], y = Höhe des Suds über der Gebäudebasis, s = Platz der Person davor.
+// an = als Einbau (Koordinaten des Anbauplatzes). Wer dort die Modelle verschiebt, zieht hier nach.
+const RUEHR = {
+  sennerei: [{ k: [0, 1.9], y: 1.29, s: [0.66, 2.66] }, { k: [0.95, 1.95], y: 1.64, s: [1.72, 2.82] }],
+  sudhuette: [{ k: [0.2, 1.5], y: 1.345, s: [0.3, 2.45] }, { k: [1.45, 1.4], y: 1.4, s: [1.45, 2.35] }],
+  an: { sennerei: { k: [0.3, 0.7], y: 0.96, s: [-0.25, 1.45] }, sudhuette: { k: [-0.45, 0.55], y: 1.3, s: [-0.45, 1.5] } },
+};
+
 // ------------------------------- Missionen ---------------------------------
 // Hier steht das Tutorial (Mission 1) samt Endlosspiel und Titelbild; die Missionen 2–5 der Kampagne I liegen in 6c_missionen.js.
 // Aufbau der Missionsdaten: siehe Kopf von 70_tutorial.js.

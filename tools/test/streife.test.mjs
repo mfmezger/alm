@@ -197,7 +197,7 @@ test('Ablösung im Wechsel und Müdigkeit ohne Ablösung', () => {
 });
 
 test('Verwundete brechen ab und gehen heim; Entwarnung, Krankheit und Tod räumen die Streife auf', () => {
-  const g = boot(start({ clock: 9 })), kf = g.Sim.kampf, ks = knechte(g).slice(0, 4);
+  const g = boot(start({ clock: 9 }), 21), kf = g.Sim.kampf, ks = knechte(g).slice(0, 4);
   g.run(3);
   const p = kf.patrol.set(ks.map(a => a.id), SQ, { loop: true });
   g.run(5);

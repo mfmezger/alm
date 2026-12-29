@@ -17,7 +17,7 @@ const Feedback = (() => {
       L.push(`Stand: Tag ${S.day}, ${S.clock.toFixed(1)} Uhr, ${SEASONS[S.season].name}, Wetter ${S.weather.type}; Karte ${S.map ? S.map.size + (S.map.land && S.map.land !== 'alm' ? '/' + S.map.land : '') : 'klein'}; Schwierigkeit ${S.diff || '–'}`);
       L.push(`Alm: ${S.agents.length} Bewohner, ${S.cows.length} Kühe, ${S.buildings.length} Gebäude, ${Math.floor(S.res.taler)} Taler`);
     } else L.push('Ort: Hauptmenü');
-    if (Guard.total) L.push(`Abgefangene Programmfehler in dieser Sitzung: ${Guard.total}`);
+    if (Guard.total) L.push(`Abgefangene Programmfehler in dieser Sitzung: ${Guard.total}`); if (Guard.letzte) L.push(Guard.letzte);
     return L.join('\n');
   }
   const KINDS = { fehler: ['Fehler', 'Was ist passiert, und was hättest du erwartet? Wenn möglich: Wie lässt es sich wiederholen?'], idee: ['Idee', 'Was fehlt dir, oder was sollte anders sein?'], balance: ['Balance', 'Was ist zu leicht, zu schwer, zu langsam, zu schnell?'] };

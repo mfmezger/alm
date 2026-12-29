@@ -281,8 +281,10 @@ const Gfx = (() => {
   }
   // Boden unter einer Figur: das Gelände – oder die aufgemauerte Terrasse eines Hauses am Hang und die Stufen vor der Tür (Figuren steigen hinauf
   // statt bis zum Bauch darin zu stecken). Am Rand der Terrasse auf gut einem halben Meter ansteigend.
+  // Auf einer Brücke zählt der Belag samt Rampe (Sim.almen.deckY) – für alle: Bewohner, Gäste, Festleute, Händler und Vieh.
+  const grund = (x, z) => { const d = Sim.almen ? Sim.almen.deckY(x, z) : null; return d === null ? Terrain.h(x, z) : d; };
   function boden(x, z) {
-    let y = Terrain.h(x, z);
+    let y = grund(x, z);
     for (const o of bObj.values()) {
       const t = o.g.userData.terrace, T = o.g.userData.tritt, b = o.b; if ((!t && !T) || b.prog < 1 || Math.abs(x - b.x) > 11 || Math.abs(z - b.z) > 11) continue;
       const p = Sim.X.toLocal(b, x, z);
@@ -296,9 +298,23 @@ const Gfx = (() => {
     const y = nah && ziel > Terrain.h(x, z) + 0.05 ? lerp(y0, ziel, Math.min(1, dt * 9)) : ziel;   // Stufen weich nehmen
     obj.position.set(x, y, z);
     obj.rotation.y = angLerp(obj.rotation.y, hd, Math.min(1, dt * 9));
-    if (lean) { const e = 0.9, s = Math.sin(obj.rotation.y), c = Math.cos(obj.rotation.y); obj.rotation.x = lerp(obj.rotation.x, -Math.atan2(Terrain.h(x + s * e, z + c * e) - Terrain.h(x - s * e, z - c * e), 2 * e), Math.min(1, dt * 6)); }
+    if (lean) { const e = 0.9, s = Math.sin(obj.rotation.y), c = Math.cos(obj.rotation.y); obj.rotation.x = lerp(obj.rotation.x, -Math.atan2(grund(x + s * e, z + c * e) - grund(x - s * e, z - c * e), 2 * e), Math.min(1, dt * 6)); }
   }
   const pale = new THREE.Color(0xf4ecc4), ripe = new THREE.Color(0xd9962a);
+  // Wer rührt, tritt von der Tür an den Kessel (Sim.X.ruehrplatz) und danach wieder zurück; die Simulation bleibt dabei vor der Tür stehen.
+  // Liefert Stelle und Blick, dazu sud = Oberfläche des Suds in den Koordinaten der Figur, sobald sie davorsteht; null = nichts zu tun.
+  function amKessel(h, a, dt) {
+    const st = a.plan[0], r = a.anim === 'work' && st && st.k === 'anim' && st.busy ? Sim.X.ruehrplatz(Sim.getB(st.busy)) : null;
+    if (r && dist2(r.x, r.z, a.x, a.z) < 4.5) h.rp = r; else if (!(h.rk > 0)) return null;
+    if (dist2(h.rp.x, h.rp.z, a.x, a.z) > 7) { h.rk = 0; return null; }   // versetzt oder schon weit fort
+    const p = h.rp, da = r === null || r.haus !== p.haus ? 0 : 1, weg = Math.max(0.3, dist2(p.x, p.z, a.x, a.z)); if (h.rk === undefined) h.rk = 0;
+    h.rk = da ? Math.min(1, h.rk + dt * 2.4 / weg) : Math.max(0, h.rk - dt * 3 / weg);
+    const x = lerp(a.x, p.x, h.rk), z = lerp(a.z, p.z, h.rk), o = bObj.get(p.haus);
+    if (da && h.rk < 1) return { x, z, hd: Math.atan2(p.x - a.x, p.z - a.z), geht: true };
+    if (!da) return { x, z, hd: a.hd, geht: a.anim === 'idle' };
+    const k = h.root.scale.x;
+    return { x, z, hd: Math.atan2(p.kx - p.x, p.kz - p.z), sud: o ? { y: (o.y0 + p.y - h.root.position.y) / k, z: dist2(p.kx, p.kz, p.x, p.z) / k } : null };
+  }
   let tintBushes = null, bushSeason = 'sommer';
   function updateEntities(S, dt, night) {
     if (tintBushes && S.season !== bushSeason && SEASONS[S.season]) tintBushes(S.season);
@@ -330,9 +346,10 @@ const Gfx = (() => {
       let h = aObj.get(a.id); if (!h) { addAgent(a); h = aObj.get(a.id); }
       if (h.look !== a.look) { drop(h.root); aObj.delete(a.id); addAgent(a); h = aObj.get(a.id); }
       h.root.visible = !(a.asleep || Sim.imHaus(a));   // wer schläft oder das Gewitter abwartet, ist im Haus
-      if (!h.root.visible) continue;
-      place(h.root, a.x, a.z, a.hd, dt);
-      Models.animateHuman(h, a.anim, dt, a.carry, S.workSpeed);
+      if (!h.root.visible) { h.rk = 0; continue; }
+      const kz = amKessel(h, a, dt);
+      place(h.root, kz ? kz.x : a.x, kz ? kz.z : a.z, kz ? kz.hd : a.hd, dt);
+      Models.animateHuman(h, kz && kz.geht ? (a.carry ? 'carry' : 'walk') : a.anim, dt, a.carry, S.workSpeed, kz && kz.sud);
       if (a.anim === 'walk' || a.anim === 'carry') { h.tr -= dt; if (h.tr <= 0) { h.tr = 0.45; GfxWorld.trample(a.x, a.z); } }
       if (a.anim === 'chop' && (h.t * 1.05) % 1 > 0.7 && (h.t * 1.05) % 1 < 0.7 + dt * 1.2) { const st = a.plan[0]; if (st && st.fx !== undefined) chips(st.fx, Terrain.h(st.fx, st.fz) + 1, st.fz); }
     }
@@ -393,7 +410,7 @@ const Gfx = (() => {
     let best = null, bt = g ? g.t + 1.5 : 1e9;
     const test = (t, kind, ref) => { if (t > 0 && t < bt) { bt = t; best = { kind, ref }; } };
     const big = clamp(Cam.dist / 45, 1, 2.4);
-    for (const a of S.agents) if (!a.asleep && !Sim.imHaus(a)) test(sphereT(r, a.x, Terrain.h(a.x, a.z) + 1.1, a.z, 1.0 * big) - 3, 'agent', a);
+    for (const a of S.agents) if (!a.asleep && !Sim.imHaus(a)) { const h = aObj.get(a.id), q = h ? h.root.position : { x: a.x, y: Terrain.h(a.x, a.z), z: a.z }; test(sphereT(r, q.x, q.y + 1.1, q.z, 1.0 * big) - 3, 'agent', a); }
     for (const c of S.cows) if (c.state !== 'inStall') test(sphereT(r, c.x, Terrain.h(c.x, c.z) + 1.0, c.z, 1.3 * big) - 3, 'cow', c);
     if (S.trader) { test(sphereT(r, S.trader.x, Terrain.h(S.trader.x, S.trader.z) + 1.1, S.trader.z, 1.2 * big) - 3, 'trader', S.trader); if (mule) test(sphereT(r, mule.x, Terrain.h(mule.x, mule.z) + 1.1, mule.z, 1.4 * big) - 3, 'trader', S.trader); }
     World.bushes.forEach((b, i) => test(sphereT(r, b.x, Terrain.h(b.x, b.z) + 1.7, b.z, 1.9), 'bush', i));
@@ -412,8 +429,8 @@ const Gfx = (() => {
     const S = Sim.S; let x, z, rad;
     if (sel.kind === 'building') { if (!S.buildings.includes(sel.ref)) { ring.visible = false; return; } const s = BUILDINGS[sel.ref.type].size; x = sel.ref.x; z = sel.ref.z; rad = Math.hypot(s[0], s[1]) * 0.56; }
     else if (sel.kind === 'bush') { const b = World.bushes[sel.ref]; x = b.x; z = b.z; rad = 2.4; }
-    else { x = sel.ref.x; z = sel.ref.z; rad = sel.kind === 'cow' ? 1.7 : 1.1; if (sel.kind === 'cow' && sel.ref.state === 'inStall') { ring.visible = false; return; } }
-    ring.visible = true; ring.position.set(x, Terrain.h(x, z) + 0.35, z); ring.scale.setScalar(rad);
+    else { x = sel.ref.x; z = sel.ref.z; rad = sel.kind === 'cow' ? 1.7 : 1.1; if (sel.kind === 'agent' && aObj.get(sel.ref.id)) { const q = aObj.get(sel.ref.id).root.position; x = q.x; z = q.z; } if (sel.kind === 'cow' && sel.ref.state === 'inStall') { ring.visible = false; return; } }
+    ring.visible = true; ring.position.set(x, grund(x, z) + 0.35, z); ring.scale.setScalar(rad);
   }
   function toScreen(x, y, z) {
     v3b.set(x, y, z).project(camera);

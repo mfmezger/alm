@@ -152,7 +152,7 @@
       const o = dogObj.get(d.id) || makeDog(d), r = o.root.rotation;
       o.ry = angLerp(o.ry, d.hd, Math.min(1, dt * 10));
       Models.animateQuad(o, ['run', 'walk', 'sit', 'lie', 'bite'].includes(d.anim) ? d.anim : 'idle', dt, 1);
-      let y = Terrain.h(d.x, d.z), pitch = 0, low = 0;
+      let y = Gfx.boden(d.x, d.z), pitch = 0, low = 0;
       if (d.anim === 'bite') pitch = 0.25 + Math.sin(T * 22) * 0.12;
       else if (d.anim === 'sit') { pitch = -0.52; low = 0.06; }
       else if (d.anim === 'lie') low = 0.42;

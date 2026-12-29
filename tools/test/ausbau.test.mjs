@@ -592,9 +592,9 @@ test('Knechtkammer: nur als Einbau, schafft Wohnplätze im Stall, der Hirte zieh
 });
 
 test('Knechtkammer: kein Arbeitsweg – der Hirte ist morgens früher bei der Herde; im Winter wärmt das Vieh (halbes Brennholz)', () => {
-  const firstMilking = withRoom => {
+  const firstMilking = (withRoom, seed = 1) => {
     const g = boot({ clock: 12, weather: 'clear', res: { taler: 500, bretter: 500, proviant: 5000 }, unlocked: ['wohnhuette', 'stall', 'weide'], ration: 1, knechte: 1,
-      buildings: [{ type: 'almhaus', x: -8, z: -3, rot: 0 }, { type: 'wohnhuette', x: -30, z: -30, rot: 0 }], agents: [] }), S = g.S();
+      buildings: [{ type: 'almhaus', x: -8, z: -3, rot: 0 }, { type: 'wohnhuette', x: -30, z: -30, rot: 0 }], agents: [] }, seed), S = g.S();
     const stall = g.put('stall', 40, -10); g.put('weide', 44, -28); stall.lvl = 1;
     assert.ok(g.run(100, () => !!stall.worker) >= 0);
     const a = g.Sim.getA(stall.worker);
@@ -608,7 +608,9 @@ test('Knechtkammer: kein Arbeitsweg – der Hirte ist morgens früher bei der He
   };
   const far = firstMilking(false), near = firstMilking(true);
   // seit die Kühe durchs Gatter auf die Weide gehen, wartet der Hirte morgens ohnehin kurz auf die Herde – der Vorsprung der Kammer ist kleiner
-  assert.ok(near.t <= far.t - 2, `mit Kammer im Stall melkt er nach ${near.t.toFixed(0)} s, vom Dorf aus erst nach ${far.t.toFixed(0)} s`);
+  // und wann genau die erste Kuh stillsteht, ist Zufall: Mittel aus vier Läufen
+  const mittel = (r, kammer) => (r.t + [2, 3, 4].reduce((s, k) => s + firstMilking(kammer, k).t, 0)) / 4, tn = mittel(near, true), tf = mittel(far, false);
+  assert.ok(tn <= tf - 2, `mit Kammer im Stall melkt er nach ${tn.toFixed(0)} s, vom Dorf aus erst nach ${tf.toFixed(0)} s`);
   // Heizen: zwei Heizrunden – das Wohnhaus braucht je ein Brett, die Kammer im Stall nur ein halbes
   const burn = r => { const S = r.g.S(); S.season = 'winter'; S.res.bretter = 100; const b0 = r.g.Sim.stat('burned.bretter'); for (let i = 0; i < 2; i++) { S.heatT = 0; r.g.Sim.update(1 / 30); } return r.g.Sim.stat('burned.bretter') - b0; };
   const homes = (r, kammer) => r.g.S().buildings.filter(b => (b.type === 'kammer') === kammer && r.g.Sim.prop(b, 'housing') && r.g.S().agents.some(q => q.home === b.id && !q.arriving)).length;

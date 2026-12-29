@@ -75,11 +75,12 @@ const Bus = (() => {
 //                                über Bus 'guard' ({ where, mod, msg, off, n })
 const Guard = (() => {
   const seen = new Map(), LIMIT = 5;
-  let total = 0, strict = false;   // strict (Tests, Dauerlauf): Fehler nicht abfangen, sondern durchreichen
+  let total = 0, letzte = '', strict = false;   // strict (Tests, Dauerlauf): Fehler nicht abfangen, sondern durchreichen
   function fail(where, fn, e, canOff) {
     if (strict) throw e;
     const n = (seen.get(fn) || 0) + 1; seen.set(fn, n); total++;
     const mod = (fn && fn.__mod) || '', msg = (e && e.message) || String(e);
+    letzte = `${where}${mod ? ' (' + mod + ')' : ''}: ${msg}`.slice(0, 300);
     if (n <= 3 && typeof console !== 'undefined') console.error(`[ALM] Fehler in ${where}${mod ? ' (' + mod + ')' : ''}:`, e);
     const off = !!canOff && n >= LIMIT && !!fn; if (off) fn.__off = true;
     if (n === 1 || off) Bus.emit('guard', { where, mod, msg, off, n });
@@ -94,7 +95,7 @@ const Guard = (() => {
   function call(where, fn, a, b, c, d) { try { return fn(a, b, c, d); } catch (e) { fail(where, fn, e, false); } }
   const tag = f => { if (typeof f === 'function' && __MOD && !f.__mod) f.__mod = __MOD; return f; };
   function list() { const l = []; l.push = function () { for (let i = 0; i < arguments.length; i++) Array.prototype.push.call(this, tag(arguments[i])); return this.length; }; return l; }
-  return { run, call, fail, tag, list, LIMIT, get total() { return total; }, get strict() { return strict; }, set strict(v) { strict = !!v; } };
+  return { run, call, fail, tag, list, LIMIT, get total() { return total; }, get letzte() { return letzte; }, get strict() { return strict; }, set strict(v) { strict = !!v; } };
 })();
 
 // Text gefahrlos in HTML-Vorlagen einsetzen (Namen und Statuszeilen stammen aus dem Spielstand)

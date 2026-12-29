@@ -320,7 +320,7 @@ test('alte Spielstände laden ohne Schmuggel', () => {
 });
 
 test('Verstecke: Felsnische am Steig als Etappe, Almkreuz, Abriss', () => {
-  const g = grenzalm(19), { M } = g, S = g.S();
+  const g = grenzalm(21), { M } = g, S = g.S();
   const n = M.dig('w'); assert.ok(n && n.type === 'versteck_nische'); assert.equal(M.dig('w'), null, 'nur eine Nische je Steig');
   assert.ok(until(g, 60, () => n.prog >= 1) >= 0);
   assert.equal(M.stash(n.id).fern, true); assert.equal(M.hide(n.id, 'salz', 1), 0, 'ein Depot am Steig füllen nur die Träger');

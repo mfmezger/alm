@@ -444,10 +444,41 @@ const UI = (() => {
   }
   // Aufbau des Infofensters: Kopf (Titel), darunter der Inhalt. Passt er nicht in die verfügbare Höhe und haben die Beiträge Seiten
   // (UI.seite), wird daraus ein Fenster mit Reitern – der zuletzt gewählte Reiter bleibt je Gebäudetyp erhalten. Kurze Fenster bleiben einseitig.
+  // Ändern sich nur Zahlen, Texte oder Balken, werden sie an Ort und Stelle ausgetauscht: Knöpfe und Reiter bleiben dieselben Elemente (kein Flackern,
+  // kein verlorener Klick). infoAlt = das zuletzt gezeigte HTML als Baum, jeder Knoten kennt in _l sein Gegenstück im Fenster.
+  let infoAlt = null;
+  const FEST = /^data-(n|titel|reiter|rt|seiten|je|klapp|offen|seite)$/;   // daraus hat Seiten schon etwas gebaut
+  function gleichGebaut(a, b) {
+    if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || a.childNodes.length !== b.childNodes.length) return false;
+    if (a.nodeType === 1) for (const x of new Set([...a.getAttributeNames(), ...b.getAttributeNames()])) if (FEST.test(x) && a.getAttribute(x) !== b.getAttribute(x)) return false;
+    for (let i = 0; i < a.childNodes.length; i++) if (!gleichGebaut(a.childNodes[i], b.childNodes[i])) return false;
+    return true;
+  }
+  function merke(a, l) { a._l = l; for (let i = 0; i < a.childNodes.length; i++) merke(a.childNodes[i], l.childNodes[i]); }
+  function tausche(a, b) {
+    const l = b._l = a._l;
+    if (a.nodeType !== 1) { if (a.data !== b.data) l.data = b.data; return; }
+    for (const x of new Set([...a.getAttributeNames(), ...b.getAttributeNames()])) {
+      const v = b.getAttribute(x); if (a.getAttribute(x) === v) continue;
+      if (x === 'class') { for (const c of a.classList) if (!b.classList.contains(c)) l.classList.remove(c); for (const c of b.classList) if (!a.classList.contains(c)) l.classList.add(c); }
+      else if (v === null) l.removeAttribute(x); else { l.setAttribute(x, v); if (x === 'value') l.value = v; }
+    }
+    for (let i = 0; i < a.childNodes.length; i++) tausche(a.childNodes[i], b.childNodes[i]);
+  }
   function renderInfo(p, h) {
+    const neu = el('div', '', h);
+    if (infoAlt && infoAlt.ref === infoSel.ref && infoAlt.kopf.isConnected && gleichGebaut(infoAlt.baum, neu)) {
+      tausche(infoAlt.baum, neu); infoAlt.baum = neu;
+      const body = p.querySelector('.ibody'); if (!(body && infoPaged !== infoSel.ref && Seiten.format() !== 3 && body.querySelector(':scope > .iseite') && body.scrollHeight > body.clientHeight + 2)) return;
+    }
+    p.classList.add('still');   // Der Aufbau misst zwischendurch: Ohne das liefe an jedem neuen Knopf der Übergang von „aus“ nach „an“ ab
+    try { baueInfo(p, h); void p.offsetHeight; } finally { p.classList.remove('still'); }
+  }
+  function baueInfo(p, h) {
     const sc = p.querySelector('.rt-page:not(.rt-off)') || p.querySelector('.ibody'), y = sc ? sc.scrollTop : 0;
     const build = html => {
       const tmp = el('div', '', html), head = el('div', 'ihead'), body = el('div', 'ibody');
+      const baum = tmp.cloneNode(true); merke(baum, tmp); infoAlt = { ref: infoSel.ref, baum, kopf: head };
       while (tmp.firstElementChild && (tmp.firstElementChild.tagName === 'H3' || tmp.firstElementChild.classList.contains('sub'))) head.appendChild(tmp.firstElementChild);
       while (tmp.firstChild) body.appendChild(tmp.firstChild);
       p.innerHTML = `<button class="close" title="Schließen">✕</button>`; p.appendChild(head); p.appendChild(body);

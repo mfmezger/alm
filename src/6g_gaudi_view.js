@@ -232,7 +232,7 @@ const GaudiView = (() => {
     const time = GfxCore.U.uTime.value, f = g.fest, live = f && f.phase === 'fest' ? f : null, fb = f && Sim.getB(f.b);
     const floors = S.buildings.filter(b => b.type === 'tanzboden' && b.prog >= 1);
     for (const b of floors) if (!stamped.has(b.id)) { stamped.add(b.id); stamp(b); }
-    const yAt = (x, z) => { let y = Terrain.h(x, z); for (const b of floors) if (Math.abs(x - b.x) < 8 && Math.abs(z - b.z) < 8) y = Math.max(y, floorY(b, x, z)); return y; };
+    const yAt = (x, z) => { let y = Gfx.boden(x, z); for (const b of floors) if (Math.abs(x - b.x) < 8 && Math.abs(z - b.z) < 8) y = Math.max(y, floorY(b, x, z)); return y; };
     // Leute aus dem Tal
     for (const l of g.leut) {
       const o = objs.get(l.id) || addLeut(l), h = o.h;

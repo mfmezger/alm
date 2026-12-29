@@ -432,7 +432,9 @@ Speichern/Laden, Reparaturkosten (Baukosten samt Stufen, `Sim.worth`), Almanach 
 - Wege um Gebäude: Was ein Modell über seinen Grundriss hinausragen lässt (Stufen, Bank, Vordach-Pfosten), steht als `VORBAU.typ = [[x0, x1, z0, z1], …]`
   in `10_data.js` (oder im eigenen Modul), Tröge und Unterstände auf der Weide je Stufe in `HINDERNIS.weide`, die Plätze der Einbauten in `EINBAU_PLATZ`
   (= `Models.ANNEX_SLOTS`). Leute und Vieh gehen darum herum. Wer ein Modell ändert, misst dort nach. Trittflächen, auf denen Figuren stehen dürfen:
-  `b.ud.tritt = [[x0, x1, z0, z1, Höhe], …]`; `Gfx.boden(x, z)` liefert die Höhe samt Hangterrasse.
+  `b.ud.tritt = [[x0, x1, z0, z1, Höhe], …]`; `Gfx.boden(x, z)` liefert die Höhe samt Hangterrasse und Brückenbelag – für jede Figur benutzen, nicht `Terrain.h`.
+- Wird an einem Betrieb in einem Kessel gerührt, steht er in `RUEHR` (`10_data.js`): Mitte, Höhe des Suds und Platz davor je Ausbaustufe. `Sim.X.ruehrplatz(b)`
+  liefert das in Weltkoordinaten; die Darstellung stellt die Person dorthin und führt den Stock im Sud. Dampf nie unter einem Dach aufsteigen lassen (`rauchfang` in `34_models.js`).
 - Materialien: zusätzlich `ground` für bewachsenen Boden am Gebäude (Erdhügel; im Winter verschneit, `plain` bleibt schneefrei).
 - Materialien: `wood`, `stone`, `roof`, `plaster` sind PBR-Materialien aus zwei gepackten Karten
   (`Tex.pbr(name)`: `map` = Farbe + Höhe im Alphakanal, `normal` = Normale x/y + Rauheit + Verdeckung; Muster als GLSL in `SURFACES`, Auflösung je Grafikstufe);

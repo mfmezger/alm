@@ -190,9 +190,10 @@ const Sim = (() => {
   // (sind aber nie ganz gesperrt – es bleibt immer ein Weg), abgekürzt wird nur, wo nichts im Weg steht; putzen räumt die Reste aus.
   function findPath(ax, az, bx, bz, strict, luft) {
     const alt = fein; fein = !luft && !fremd && (solids.length > 0 || fenceList.length > 0);
-    try { const p = suche(ax, az, bx, bz, strict, luft); return p && fein ? putzen(ax, az, p) : p; } finally { fein = alt; }
+    try { let p = suche(ax, az, bx, bz, strict, luft); if (p && fein) p = putzen(ax, az, p); return p && !luft && !fremd && X_STEG.weg ? X_STEG.weg(p, ax, az, begehbar) : p; } finally { fein = alt; }
   }
   let fein = false;
+  const X_STEG = { weg: null };   // vom Modul Almen gesetzt (Sim.X.steg): Brücken nur über ihre Enden betreten
   function suche(ax, az, bx, bz, strict, luft) {
     const s = freeCell(ax, az), g = freeCell(bx, bz);
     if (strict && (s < 0 || g < 0)) return null;
@@ -931,6 +932,18 @@ const Sim = (() => {
     let n = 1; while (n < 4 && n / ((2 * l + (n - 1) * 6) / v + n * 3.2) < 0.86 * je) n++;
     return n;
   }
+  // Kessel eines Betriebs (RUEHR in 10_data.js) in Weltkoordinaten: x, z = Platz davor, kx, kz = Mitte, y = Höhe des Suds über der Basis; null = keiner
+  function ruehrplatz(b) {
+    const h = b && b.host ? getB(b.host) : b; if (!h) return null;
+    if (h === b) { const L = RUEHR[b.type], r = L && b.type !== 'an' && L[Math.min(b.lvl || 0, L.length - 1)]; if (!r) return null; const s = localToWorld(b, r.s[0], r.s[1]), k = localToWorld(b, r.k[0], r.k[1]); return { x: s[0], z: s[1], kx: k[0], kz: k[1], y: r.y, haus: b.id }; }
+    const r = RUEHR.an[b.type]; if (!r) return null;
+    let P = null; for (let l = h.lvl || 0; l >= 0 && !P; l--) P = EINBAU_PLATZ[l ? h.type + ':' + l : h.type];
+    const p = P && P[annexesOf(h).indexOf(b)]; if (!p) return null;
+    const c = Math.cos(p[2]), n = Math.sin(p[2]), w = q => localToWorld(h, p[0] + q[0] * c + q[1] * n, p[1] - q[0] * n + q[1] * c), s = w(r.s), k = w(r.k);
+    return { x: s[0], z: s[1], kx: k[0], kz: k[1], y: r.y, haus: h.id };
+  }
+  // Wo der Sud gerührt wird: beim eigenen Gebäude vor der Tür (die paar Schritte zum Kessel macht die Darstellung), bei einem Einbau am Anbau selbst
+  const amKessel = b => { const r = b.host && ruehrplatz(b); return r ? [r.x, r.z] : doorOf(b); };
   const X_WOOD = { plan: null, fell: null };   // vom Modul Wald gesetzt (Sim.X.wood)
   const PLANNERS = {
     holzfaeller(a, b) {
@@ -995,7 +1008,7 @@ const Sim = (() => {
       const sd = src ? doorOf(src) : d;
       const kel = nearestB('kaesekeller', b.x, b.z);
       const plan = [go(sd[0], sd[1], 'Holt Milch'), act('take', { res: 'milch', n: BALANCE.milkPerCheese * nb, from: src && src.id }),
-        go(d[0], d[1], 'Trägt Milch zur Sennerei'), anim('work', BALANCE.cheeseTime, 'Rührt den Käse im Kessel', { busy: b.id, fx: b.x, fz: b.z, snd: 'stir' }), act('carry', { what: 'kaese' })];
+        go(...amKessel(b), 'Trägt Milch zur Sennerei'), anim('work', BALANCE.cheeseTime, 'Rührt den Käse im Kessel', { busy: b.id, fx: b.x, fz: b.z, snd: 'stir' }), act('carry', { what: 'kaese' })];
       if (kel) { const kd = doorOf(kel); plan.push(go(kd[0], kd[1], 'Bringt den Laib in den Käsekeller')); }
       plan.push(act('deliver', { res: 'kaese', n: nb }));
       return plan;
@@ -1012,7 +1025,7 @@ const Sim = (() => {
       const nb = clamp(Math.floor(S.bushes[best].n / BALANCE.berriesPerTrip), 1, prop(b, 'batch') || 1);   // zweiter Kessel (Ausbaustufe): doppelte Ernte, doppelter Sud
       const w = World.bushes[best], ang = Math.atan2(d[0] - w.x, d[1] - w.z);
       return [go(w.x + Math.sin(ang) * 1.8, w.z + Math.cos(ang) * 1.8, 'Geht zum Holunder'), anim('gather', 4, 'Pflückt Holunderdolden', { fx: w.x, fz: w.z, snd: 'rustle' }), act('pick', { bush: best, n: nb }),
-        go(d[0], d[1], 'Trägt Holunder zur Sudhütte'), anim('work', 6, 'Kocht Holundersirup', { busy: b.id, fx: b.x, fz: b.z, snd: 'stir' }), act('cook', { n: nb }), act('deliver', { res: 'sirup', n: nb })];
+        go(...amKessel(b), 'Trägt Holunder zur Sudhütte'), anim('work', 6, 'Kocht Holundersirup', { busy: b.id, fx: b.x, fz: b.z, snd: 'stir' }), act('cook', { n: nb }), act('deliver', { res: 'sirup', n: nb })];
     },
   };
   const freeCellQuick = (x, z) => { const c = freeCell(x, z); return c < 0 ? 0 : c; };
@@ -1398,6 +1411,77 @@ const Sim = (() => {
     }
   }
 
+  // ------------------------------- Abstand ---------------------------------
+  // Kühe gehen umeinander und um Leute herum statt mitten hindurch, Leute um Kühe. Eine Kuh ist dafür eine 1,3 m lange Strecke mit Dicke, ein Mensch ein
+  // Kreis. Nur wer geht, weicht aus. Reine Geometrie: kein Zufall, nichts davon steht im Spielstand. Wer trotzdem ein paar Sekunden festhängt, darf durch.
+  const KUH = { lang: 0.65, breit: 0.5, mensch: 0.32, geduld: 5 }, drang = new WeakMap();
+  const kuhLaeuft = c => (c.state === 'path' || c.state === 'panic' || (c.state === 'graze' && c.moving)) && !!c.path && c.pi < c.path.length;
+  // nächster Punkt der Körperachse von c zur Stelle (x, z)
+  const achse = (c, x, z) => { const s = Math.sin(c.hd), k = Math.cos(c.hd), t = clamp((x - c.x) * s + (z - c.z) * k, -KUH.lang, KUH.lang); return [c.x + s * t, c.z + k * t]; };
+  // Darf e (Kuh oder Mensch) von seiner Stelle nach (x, z) ausweichen?
+  function ausweichOk(e, x, z, kuh) {
+    if (!begehbar([x, z]) || (wallN && wallCell(x, z)) || imWeg(e.x, e.z, x, z, true).length) return false;
+    const l = solidAt.get(cellOf(x, z)); if (l && l.some(r => inRect(r, [x, z]))) return false;
+    for (const F of fenceList) {
+      if (F.b.prog < 1 || dist2(x, z, F.b.x, F.b.z) > F.r) continue;
+      if (zaunQuer(F, [e.x, e.z], [x, z])) return false;
+      const P = toLocal(F.b, e.x, e.z), Q = toLocal(F.b, x, z), m = kuh ? 0.9 : 0.3;
+      if (F.hin.some(r => abstand(r, Q) < Math.min(m, abstand(r, P)))) return false;
+      if (inRect(F.f, Q) && innen(F.f, m)(P) && !innen(F.f, m)(Q)) return false;
+    }
+    return true;
+  }
+  // e drückt sich an der Stelle q (nächster Punkt des anderen) vorbei; p = nächster Punkt an e selbst, min = Mindestabstand
+  function vorbei(e, p, q, min, v, dt, kuh) {
+    let nx = p[0] - q[0], nz = p[1] - q[1]; const d = Math.hypot(nx, nz); if (d >= min) return false;
+    const w = (drang.get(e) || 0) + 2 * dt; drang.set(e, w); if (w > (kuh && e.hurry ? 1.5 : KUH.geduld)) return true;   // zählt mit 2, das Vergessen mit 1 (siehe abstandHalten)
+    const mx = Math.sin(e.hd), mz = Math.cos(e.hd), seite = e.id % 2 ? 1 : -1;
+    if (d < 0.05) { nx = mz * seite; nz = -mx * seite; } else { nx /= d; nz /= d; }
+    const dot = mx * nx + mz * nz; let tx = 0, tz = 0;
+    if (dot < 0) { tx = mx - nx * dot; tz = mz - nz * dot; const l = Math.hypot(tx, tz); if (l < 0.2) { tx = nz * seite; tz = -nx * seite; } else { tx /= l; tz /= l; } }
+    const a = Math.min(min - d, 2 * v * dt), s = kuh && e.hurry ? 0 : -dot * v * dt;
+    // Getriebenes Vieh drängt vorwärts: Es weicht nur zur Seite, nie zurück – sonst staute es sich am Gatter
+    if (kuh && e.hurry && dot < 0) { nx -= mx * dot; nz -= mz * dot; }
+    for (const k of dot < 0 ? [s, 0] : [0]) { const x = e.x + nx * a + tx * k, z = e.z + nz * a + tz * k; if (ausweichOk(e, x, z, kuh)) { e.x = x; e.z = z; break; } }
+    return true;
+  }
+  function abstandHalten(dt) {
+    const kuehe = S.cows.filter(c => c.state !== 'inStall' && !c.thief), leute = S.agents.filter(a => !a.asleep && !a.arriving && !imHaus(a));
+    if (!kuehe.length) return;
+    const ruhe = e => { const w = drang.get(e); if (w) drang.set(e, w > dt ? w - dt : 0); };
+    for (const c of kuehe) {
+      ruhe(c); const geht = kuhLaeuft(c), v = c.state === 'panic' ? 5 : BALANCE.cowSpeed * (c.hurry ? 3 : 1.4), D = 2 * KUH.breit;
+      for (const o of kuehe) {
+        if (o === c || Math.abs(o.x - c.x) > 3 || Math.abs(o.z - c.z) > 3) continue;
+        const og = kuhLaeuft(o);
+        // zwei stehen ineinander (gleicher Platz, alter Spielstand): die jüngere geht einen Schritt beiseite
+        if (!geht) {
+          if (og || c.state !== 'graze' || o.id > c.id) continue;
+          const p = achse(c, o.x, o.z), q = achse(o, p[0], p[1]); if (dist2(p[0], p[1], q[0], q[1]) > 0.55) continue;
+          for (let i = 0; i < 8; i++) { const a = c.hd + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * TAU / 8, x = c.x + Math.sin(a) * 2, z = c.z + Math.cos(a) * 2; if (ausweichOk(c, x, z, true) && !kuehe.some(k => k !== c && dist2(k.x, k.z, x, z) < 1.8)) { c.path = [[x, z]]; c.pi = 0; c.moving = true; c.t = Math.max(c.t, 4); delete c.trog; break; } }
+          break;
+        }
+        let p = achse(c, o.x, o.z); const q = achse(o, p[0], p[1]); p = achse(c, q[0], q[1]);
+        if (!vorbei(c, p, q, D, v * (og ? 0.6 : 1), dt, true)) continue;
+        // am Ziel steht schon eine: Es wird eben hier gegrast
+        const z = c.path[c.path.length - 1]; if (!og && c.state === 'graze' && dist2(c.x, c.z, z[0], z[1]) < 2) c.path.length = c.pi;
+        if (c.pi >= c.path.length) break;
+      }
+      if (geht && c.pi < c.path.length) for (const a of leute) {
+        if (Math.abs(a.x - c.x) > 2 || Math.abs(a.z - c.z) > 2 || a.anim === 'walk' || a.anim === 'carry') continue;
+        const q = [a.x, a.z]; vorbei(c, achse(c, a.x, a.z), q, KUH.breit + KUH.mensch, v, dt, true);
+      }
+    }
+    for (const a of leute) {
+      ruhe(a); const st = a.plan[0]; if (!st || st.k !== 'go' || !st.path || a.pi >= st.path.length) continue;
+      for (const c of kuehe) {
+        if (Math.abs(a.x - c.x) > 2 || Math.abs(a.z - c.z) > 2) continue;
+        const e = st.path[st.path.length - 1]; if (dist2(a.x, a.z, e[0], e[1]) < 0.6) continue;   // schon so gut wie da (Melkplatz)
+        vorbei(a, [a.x, a.z], achse(c, a.x, a.z), KUH.breit + KUH.mensch, BALANCE.walkSpeed, dt, false);
+      }
+    }
+  }
+
   // ------------------------------- Wetter ----------------------------------
   function setWeather(type, dur, then, thenDur) {
     const w = S.weather, war = w.type; w.type = type; w.t = dur || 1e9; w.then = then || null; w.thenDur = thenDur || 0; w.lt = 3;
@@ -1745,6 +1829,7 @@ const Sim = (() => {
     S.jobT -= dt; if (S.jobT <= 0) { S.jobT = 1; assignJobs(); adoptStrays(); assignPastures(); rehome(); }
     for (const a of S.agents) stepAgent(a, dt);
     for (const c of S.cows) stepCow(c, dt);
+    abstandHalten(dt);
     stepTrader(dt);
     stepNeeds(dt);
     // Sträucher & Bäume wachsen nach
@@ -1772,7 +1857,7 @@ const Sim = (() => {
     prop, comfortOf, worth, upgrade, nextLevel, annexesOf, annexOptions, addAnnex, annexBlock, annexCost,
     hooks: HOOKS,
     // Innenleben für Erweiterungsmodule (nicht für Oberfläche/Grafik gedacht)
-    X: { faktor, plus, preis, aussenrum, GEWITTER, GEWITTER_DIENST, gewitter, schutz, imHaus, PLANNERS, ACTIONS, DUTIES, DUTY_END, endDuty, NIGHT, depot, go, anim, act, wait, follow, freeCell, los, nearestB, addAgent, freeAgent, releaseHolds, trailFromValley, FENCES, toLocal, eckenweg, heraus, rectO, baueHindernisse, get solids() { return solids; }, zaunQuer: (ax, az, bx, bz) => fenceList.some(F => zaunQuer(F, [ax, az], [bx, bz])),
+    X: { faktor, plus, preis, aussenrum, GEWITTER, GEWITTER_DIENST, gewitter, schutz, imHaus, PLANNERS, ACTIONS, DUTIES, DUTY_END, endDuty, NIGHT, depot, go, anim, act, wait, follow, freeCell, los, nearestB, addAgent, freeAgent, releaseHolds, trailFromValley, FENCES, toLocal, segRect, inRect, eckenweg, heraus, rectO, baueHindernisse, get solids() { return solids; }, zaunQuer: (ax, az, bx, bz) => fenceList.some(F => zaunQuer(F, [ax, az], [bx, bz])),
       done, isNight, driveToStall, trimMilk, liveIn, rehome, isUnlocked, get navWater() { return navWater; }, cellX, cellZ, pasturePoint, freshName, freshPerson, rebuildNav, assignJobs, VALLEY, cellOf, CELL,
       blocked: (x, z) => { const c = cellOf(x, z); return c < 0 || !!nav[c]; },
       // Ring ohne Tor: wandTrennt(ax, az, bx, bz) = zwischen den Stellen liegt eine Wand ohne Tor; inWand(x, z) = Stelle in einem Wandstück (kein Tor);
@@ -1784,7 +1869,7 @@ const Sim = (() => {
       blockedFoe: (x, z) => { const c = cellOf(x, z); return c < 0 || !!navFoe[c]; }, wallAt: (x, z) => { const c = cellOf(x, z); return c < 0 ? 0 : wallId[c]; },
       wallCount: () => wallN, snap: gridSnap, get NN() { return NN; },
       // Wald: Dichte 0…1 an einer Stelle, Bäume in Rechteck/Umkreis, Waldanteil einer Luftlinie, Raster neu aufbauen
-      forestAt, treesIn, treesNear, lineForest, buildForest, treeUp, siteMargin, WOOD_DENSE, wood: X_WOOD, get navForest() { return navForest; } },
+      forestAt, treesIn, treesNear, lineForest, buildForest, treeUp, siteMargin, WOOD_DENSE, wood: X_WOOD, steg: X_STEG, ruehrplatz, get navForest() { return navForest; } },
   };
 })();
 // „Händler bleibt aus“ (23_ereignisse.js): Solange die Sperre läuft, fallen ihre restlichen Markttage aus – Sim.marketIn() zählt sie mit.
